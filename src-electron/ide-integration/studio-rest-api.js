@@ -30,6 +30,7 @@ const wsServer = require('../server/ws-server.js')
 const dbEnum = require('../../src-shared/db-enum.js')
 const { StatusCodes } = require('http-status-codes')
 const zclComponents = require('./zcl-components.js')
+const ucComponent = require('../../src-shared/uc-component-id')
 import WebSocket from 'ws'
 import { encodeStudioProjectPath, projectName } from '../util/studio-util'
 
@@ -199,6 +200,49 @@ async function getProjectInfo(db, sessionId) {
 }
 
 /**
+ * Whether ZAP should keep the Studio project's UC components in step with the
+ * configuration: a project is attached to the session and the user has not
+ * switched component toggling off.
+ *
+ * @param {*} db
+ * @param {*} sessionId
+ * @returns Promise of a boolean
+ */
+async function componentSyncEnabled(db, sessionId) {
+  return (
+    (await integrationEnabled(db, sessionId)) &&
+    !(await isComponentTogglingDisabled(db, sessionId))
+  )
+}
+
+/**
+ * Reads which UC components the Studio project has installed right now. One
+ * attempt only, with no retries, since this sits in front of every update and
+ * must not stall one when Studio is slow to answer.
+ *
+ * @param {*} db
+ * @param {*} sessionId
+ * @returns Promise of a map of short component code to whether it is installed,
+ *   or null when Studio could not say, in which case nothing is filtered
+ */
+async function selectedComponentStates(db, sessionId) {
+  let project = await projectPath(db, sessionId)
+  if (!project) return null
+  try {
+    let response = await axios.get(
+      restApiUrl(StudioRestAPI.GetProjectInfo, project)
+    )
+    let states = ucComponent.selectionByCode(response.data)
+    return states.size > 0 ? states : null
+  } catch (err) {
+    env.logWarning(
+      `StudioUC(${projectName(project)}): could not read installed components: ${err.message}`
+    )
+    return null
+  }
+}
+
+/**
  *  Send HTTP Post to update UC component state in Studio
  * @param {*} project
  * @param {*} componentIds
@@ -339,10 +383,23 @@ async function updateComponentsByClusterSelections(
  *                data - HTTP response data field
  */
 async function updateComponentByComponentIds(db, sessionId, componentIds, add) {
-  componentIds = componentIds.filter((x) => x)
+  componentIds = [...new Set(componentIds.filter((x) => x))]
   let promises = []
   let project = await projectPath(db, sessionId)
   let name = projectName(project)
+
+  // Leave alone what Studio already has in the wanted state: a component that
+  // is installed is not installed again, and one that is gone is not removed
+  // again. A component Studio does not list is still attempted, so that its
+  // refusal is reported rather than swallowed.
+  if (componentIds.length) {
+    let states = await selectedComponentStates(db, sessionId)
+    if (states != null) {
+      componentIds = componentIds.filter(
+        (id) => states.get(ucComponent.extractUcClusterCode(id)) !== add
+      )
+    }
+  }
 
   if (Object.keys(componentIds).length) {
     promises = componentIds.map((componentId) =>
@@ -687,6 +744,7 @@ exports.updateComponentsByClusterSelections =
   updateComponentsByClusterSelections
 exports.projectName = projectName
 exports.integrationEnabled = integrationEnabled
+exports.componentSyncEnabled = componentSyncEnabled
 exports.integrationProblem = integrationProblem
 exports.initIdeIntegration = initIdeIntegration
 exports.deinitIdeIntegration = deinitIdeIntegration

@@ -1,0 +1,26 @@
+{
+  "name": "Zigbee cluster-to-component stub that never asks for removal",
+  "version": "meta-zigbee-components-keep",
+  "category": "zigbee",
+  "templates": [],
+  "zcl": {
+    "cluster": {
+      "component": {
+        "type": "text",
+        "configurability": "hidden",
+        "globalDefault": null,
+        "label": "Cluster to Component dependency mapping",
+        "defaults": [
+          {
+            "clusterCode": "on/off-server",
+            "value": ["zigbee_on_off"]
+          },
+          {
+            "clusterCode": "level control-server",
+            "value": ["zigbee_zll_level_control_server"]
+          }
+        ]
+      }
+    }
+  }
+}

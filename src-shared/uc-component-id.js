@@ -65,5 +65,35 @@ function splitComponentIds(ids) {
     .filter((x) => x)
 }
 
+/**
+ * Flattens a Studio project component tree into what is currently installed,
+ * keyed by the short component code so that ids written in different formats
+ * (the cluster mapping's, and the tree's own) compare equal.
+ *
+ * Only leaves are components; the groups above them are skipped. A component
+ * listed under more than one group counts as selected if any listing is.
+ *
+ * @param {Array} tree Response of Studio's "all components for project" call.
+ * @returns {Map<string, boolean>} short component code -> isSelected
+ */
+function selectionByCode(tree) {
+  let selection = new Map()
+  const visit = (nodes) => {
+    if (!Array.isArray(nodes)) return
+    for (const node of nodes) {
+      if (node == null) continue
+      if (Array.isArray(node.children) && node.children.length > 0) {
+        visit(node.children)
+      } else if (node.id) {
+        let code = extractUcClusterCode(node.id)
+        selection.set(code, selection.get(code) === true || !!node.isSelected)
+      }
+    }
+  }
+  visit(tree)
+  return selection
+}
+
 exports.extractUcClusterCode = extractUcClusterCode
 exports.splitComponentIds = splitComponentIds
+exports.selectionByCode = selectionByCode
