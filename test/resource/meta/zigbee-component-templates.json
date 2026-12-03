@@ -1,0 +1,35 @@
+{
+  "name": "Zigbee cluster-to-component stub",
+  "version": "meta-zigbee-components",
+  "category": "zigbee",
+  "options": {
+    "generator": {
+      "disableUcComponentOnZclClusterUpdate": "true"
+    }
+  },
+  "templates": [],
+  "zcl": {
+    "cluster": {
+      "component": {
+        "type": "text",
+        "configurability": "hidden",
+        "globalDefault": null,
+        "label": "Cluster to Component dependency mapping",
+        "defaults": [
+          {
+            "clusterCode": "on/off-server",
+            "value": ["zigbee_on_off"]
+          },
+          {
+            "clusterCode": "level control-server",
+            "value": ["zigbee_zll_level_control_server"]
+          },
+          {
+            "clusterCode": "identify-server",
+            "value": ["zigbee_zll_identify_server"]
+          }
+        ]
+      }
+    }
+  }
+}

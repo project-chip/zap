@@ -1291,6 +1291,108 @@ async function updateRequiredElementWarning(
   )
 }
 
+// ---------------------------------------------------------------------------
+// Device types
+// ---------------------------------------------------------------------------
+
+/**
+ * The cluster sides a set of device types switches on by default, keyed by
+ * cluster and side.
+ *
+ * @param {*} db
+ * @param {number[]} deviceTypeRefs
+ * @returns {Promise<Map<string, {clusterRef: number, side: string}>>}
+ */
+async function deviceTypeDefaultSides(db, deviceTypeRefs) {
+  let sides = new Map()
+  for (const deviceTypeRef of deviceTypeRefs) {
+    let clusters =
+      await queryDeviceType.selectDeviceTypeClustersByDeviceTypeRef(
+        db,
+        deviceTypeRef
+      )
+    for (const cluster of clusters) {
+      let entries = []
+      if (cluster.includeClient) entries.push(dbEnum.side.client)
+      if (cluster.includeServer) entries.push(dbEnum.side.server)
+      for (const side of entries) {
+        sides.set(`${cluster.clusterRef}:${side}`, {
+          clusterRef: cluster.clusterRef,
+          side: side
+        })
+      }
+    }
+  }
+  return sides
+}
+
+/**
+ * Writes a change to the device types of an endpoint type, and switches off the
+ * cluster sides that only the device types it drops had switched on.
+ *
+ * Adding a device type enables its defaults, which `updateEndpointType` already
+ * does. Dropping one used to leave its clusters on, and with them their UC
+ * components, so an endpoint kept what its device type no longer implied. A
+ * side is switched off only when the device type that brought it is gone and
+ * no remaining device type brings it too. ZAP cannot tell a side the user
+ * switched on by hand from one a device type brought, so a hand-enabled side
+ * that a dropped device type also defaulted is switched off as well.
+ *
+ * Writes only. Studio is for the caller, which has the sides returned here.
+ *
+ * @param {*} ctx
+ * @param {number} endpointTypeId
+ * @param {Array} changes `{ key, value, type }` as `updateEndpointType` takes them
+ * @returns {Promise<Array>} the sides switched off, as `{ clusterRef, side, enabled }`
+ */
+async function changeEndpointTypeDeviceTypes(ctx, endpointTypeId, changes) {
+  let before = await queryDeviceType.selectDeviceTypesByEndpointTypeId(
+    ctx.db,
+    endpointTypeId
+  )
+  await queryConfig.updateEndpointType(
+    ctx.db,
+    ctx.sessionId,
+    endpointTypeId,
+    changes
+  )
+
+  let change = changes.find((c) => c.key === restApi.updateKey.deviceTypeRef)
+  if (change == null) return []
+  let kept = change.value.map(Number)
+  let dropped = before
+    .map((d) => d.deviceTypeRef)
+    .filter((ref) => !kept.includes(Number(ref)))
+  if (dropped.length === 0) return []
+
+  let stillDefaulted = await deviceTypeDefaultSides(ctx.db, kept)
+  let droppedDefaults = await deviceTypeDefaultSides(ctx.db, dropped)
+  let released = []
+  for (const [key, entry] of droppedDefaults) {
+    if (stillDefaulted.has(key)) continue
+    let state = await queryConfig.selectClusterState(
+      ctx.db,
+      endpointTypeId,
+      entry.clusterRef,
+      entry.side
+    )
+    if (state == null || !state.enabled) continue
+    await queryConfig.insertOrReplaceClusterState(
+      ctx.db,
+      endpointTypeId,
+      entry.clusterRef,
+      entry.side,
+      false
+    )
+    released.push({
+      clusterRef: entry.clusterRef,
+      side: entry.side,
+      enabled: true
+    })
+  }
+  return released
+}
+
 exports.optionalBoolean = optionalBoolean
 exports.storageOption = storageOption
 
@@ -1308,6 +1410,8 @@ exports.requireAttributeChangeAllowed = requireAttributeChangeAllowed
 exports.attributeUpdates = attributeUpdates
 exports.isFeatureMap = isFeatureMap
 exports.setAttribute = setAttribute
+
+exports.changeEndpointTypeDeviceTypes = changeEndpointTypeDeviceTypes
 
 exports.commandSide = commandSide
 exports.describeUnwritableDirection = describeUnwritableDirection

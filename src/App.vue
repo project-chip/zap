@@ -228,26 +228,8 @@ export default defineComponent({
             this.endpointDeviceTypeRef[this.endpointType[endpoint.id]]
         })
         this.$store.dispatch('zap/updateClusters')
-        let info = await this.$store.dispatch(
-          'zap/endpointTypeClustersInfo',
-          this.endpointType[endpoint.id]
-        )
-        if (info.data) {
-          const clusterStates = info.data
-          const enabledClusterStates = clusterStates.filter((x) => x.enabled)
-          for (const states of enabledClusterStates) {
-            const { endpointTypeRef, clusterRef, side, enabled } = states
-
-            const arg = {
-              side: [side],
-              clusterId: clusterRef,
-              added: enabled
-            }
-
-            console.log(`Enabling UC component ${JSON.stringify(arg)}`)
-            this.updateSelectedComponentRequest(arg)
-          }
-        }
+        // The backend installs the UC components of the root node's clusters
+        // when the endpoint is added.
         this.$store.dispatch('zap/updateSelectedEndpoint', endpoint.id)
         this.$store.commit('zap/toggleEndpointModal', false)
         this.$store.dispatch(
