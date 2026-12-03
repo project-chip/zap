@@ -33,6 +33,7 @@ const resolver = require('../resolver.js')
 const operationError = require('../errors.js')
 const outcome = require('../outcome.js')
 
+const sessionEdit = require('../session-edit.js')
 const studioComponents = require('./studio-components.js')
 
 const result = outcome.result
@@ -629,6 +630,16 @@ async function endpointDelete(ctx, params) {
     )
   }
 
+  // What the endpoint had switched on has to be read before the type goes, as
+  // that is the list of clusters whose UC components may now be unused.
+  let clusterStates =
+    endpoint.endpointTypeRef == null
+      ? []
+      : await queryZcl.selectEndpointTypeClustersByEndpointTypeId(
+          ctx.db,
+          endpoint.endpointTypeRef
+        )
+
   await queryEndpoint.deleteEndpoint(ctx.db, endpoint.id)
 
   // An endpoint whose type was already removed has a null reference, and two
@@ -645,9 +656,19 @@ async function endpointDelete(ctx, params) {
     removedEndpointTypeId = endpoint.endpointTypeRef
   }
 
-  const outcome = result(true, [
-    `Deleted endpoint ${endpoint.endpointIdentifier}`
-  ])
+  const messages = [`Deleted endpoint ${endpoint.endpointIdentifier}`]
+  // While another endpoint still uses the type, nothing it enabled has gone
+  // away. Once the type is gone, whatever no remaining endpoint enables has no
+  // reason to stay installed.
+  if (removedEndpointTypeId != null) {
+    messages.push(
+      ...(await studioComponents.removeStudioComponentsForClusters(
+        ctx,
+        clusterStates
+      ))
+    )
+  }
+  const outcome = result(true, messages)
   outcome.id = endpoint.id
   outcome.removedEndpointTypeId = removedEndpointTypeId
   return outcome
@@ -730,15 +751,19 @@ async function endpointTypeCreate(ctx, params) {
   return outcome
 }
 
-/** Updates an endpoint type using the shared query layer. */
+/**
+ * Updates an endpoint type. A change to its device types also switches off the
+ * clusters the dropped device types brought, and their UC components when no
+ * other endpoint needs them, so the endpoint ends up with what the new device
+ * types imply.
+ */
 async function endpointTypeUpdate(ctx, params) {
   const endpointTypeId = await requireEndpointTypeInSession(
     ctx,
     params.endpointTypeId
   )
-  await queryConfig.updateEndpointType(
-    ctx.db,
-    ctx.sessionId,
+  const released = await sessionEdit.changeEndpointTypeDeviceTypes(
+    ctx,
     endpointTypeId,
     params.changes || []
   )
@@ -752,7 +777,8 @@ async function endpointTypeUpdate(ctx, params) {
     ...(await studioComponents.installStudioComponentsForClusters(
       ctx,
       clusterStates
-    ))
+    )),
+    ...(await studioComponents.removeStudioComponentsForClusters(ctx, released))
   ])
 }
 

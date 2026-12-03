@@ -34,6 +34,7 @@ const studioRestApi = require('../src-electron/ide-integration/studio-rest-api')
 const zclComponents = require('../src-electron/ide-integration/zcl-components')
 const queryZcl = require('../src-electron/db/query-zcl')
 const dbEnum = require('../src-shared/db-enum')
+const ucComponentId = require('../src-shared/uc-component-id')
 const util = require('../src-electron/util/util')
 const {
   encodeStudioProjectPath,
@@ -98,6 +99,39 @@ test('Studio project path mangling matches GUI studioProject form', () => {
   expect(encodeStudioProjectPath(mangled)).toBe(mangled)
   expect(projectName(mangled)).toBe('app')
   expect(projectName(fsPath)).toBe('app')
+})
+
+test('Studio component tree is read as installed state by short code', () => {
+  let states = ucComponentId.selectionByCode([
+    {
+      id: 'studiocomproot-Zigbee-Cluster_Library',
+      children: [
+        {
+          id: 'studiocomproot-Zigbee-Cluster_Library-Common-zigbee_basic',
+          isSelected: true
+        },
+        {
+          id: 'studiocomproot-Zigbee-Cluster_Library-Common-zigbee_on_off',
+          isSelected: false
+        }
+      ]
+    },
+    {
+      id: 'matter:1.0.0-Matter-Clusters-%extension-matter%matter_on_off',
+      isSelected: true
+    },
+    // Listed under two groups: installed if either listing says so.
+    { id: 'group-a-zigbee_identify', isSelected: false },
+    { id: 'group-b-zigbee_identify', isSelected: true }
+  ])
+  expect(states.get('zigbee_basic')).toBe(true)
+  expect(states.get('zigbee_on_off')).toBe(false)
+  expect(states.get('matter_on_off')).toBe(true)
+  expect(states.get('zigbee_identify')).toBe(true)
+  // The group itself is not a component, and an unknown one is not listed.
+  expect(states.has('cluster_library')).toBe(false)
+  expect(states.get('zigbee_missing')).toBeUndefined()
+  expect(ucComponentId.selectionByCode(undefined).size).toBe(0)
 })
 
 test(

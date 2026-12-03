@@ -23,8 +23,29 @@
 
 const restApi = require('../../src-shared/rest-api.js')
 const configurationApi = require('../configuration')
+const studio = require('../ide-integration/studio-rest-api.js')
 const { OperationError } = require('../configuration/errors.js')
 const { StatusCodes } = require('http-status-codes')
+
+/**
+ * Options that let an endpoint edit keep the Studio project's UC components in
+ * step with it, when the session is attached to a project and the user has not
+ * switched component toggling off. The interface used to send those requests
+ * itself, one cluster at a time; doing it here is what covers every way an
+ * endpoint can come or go.
+ *
+ * @param {*} db
+ * @param {*} request
+ * @returns {Promise<*>} options for `executeRequest`
+ */
+async function studioComponentOptions(db, request) {
+  return {
+    studioIntegration: await studio.componentSyncEnabled(
+      db,
+      request.zapSessionId
+    )
+  }
+}
 
 /**
  * HTTP DELETE: endpoint
@@ -43,7 +64,8 @@ function httpDeleteEndpoint(db) {
       db,
       request,
       'endpoint.delete',
-      { endpointId: id, force: true }
+      { endpointId: id, force: true },
+      await studioComponentOptions(db, request)
     )
 
     response.status(StatusCodes.OK).json({
@@ -118,7 +140,8 @@ function httpPostEndpoint(db) {
         network: networkId,
         profile: profileId,
         parentId: parentEndpointRef
-      }
+      },
+      await studioComponentOptions(db, request)
     )
     let newId = outcome.id
     try {
@@ -261,10 +284,16 @@ function httpPatchEndpointType(db) {
       type: ''
     }))
 
-    await configurationApi.executeRequest(db, request, 'endpointtype.update', {
-      endpointTypeId: context.endpointTypeId,
-      changes: changes
-    })
+    await configurationApi.executeRequest(
+      db,
+      request,
+      'endpointtype.update',
+      {
+        endpointTypeId: context.endpointTypeId,
+        changes: changes
+      },
+      await studioComponentOptions(db, request)
+    )
 
     response.status(StatusCodes.OK).json({
       endpointTypeId: context.endpointTypeId,

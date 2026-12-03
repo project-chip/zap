@@ -19,6 +19,7 @@
  */
 
 const fs = require('fs')
+const http = require('http')
 const os = require('os')
 const path = require('path')
 
@@ -4072,6 +4073,405 @@ describe('cli UC component reporting', () => {
       expect(attempted.code).toBe(1)
       expect(attempted.errors).toContain('Studio integration was requested')
       expect(attempted.errors).toContain('nothing is answering on port 1')
+    },
+    testUtil.timeout.long()
+  )
+
+  // A stand-in for Studio's Jetty server. It keeps the set of installed
+  // components, answers the project-info read with it, and records every add
+  // and remove it is asked for, so a test can say exactly what ZAP sent.
+  const studioProject = path.join(os.tmpdir(), 'fake-studio-project.slcp')
+  const studioComponents = [
+    'zigbee_on_off',
+    'zigbee_zll_level_control_server',
+    'zigbee_zll_identify_server',
+    'matter_on_off',
+    'matter_color_control'
+  ]
+
+  async function withFakeStudio(installed, body) {
+    let selected = new Set(installed)
+    let posts = []
+    let server = http.createServer((req, res) => {
+      let received = ''
+      req.on('data', (chunk) => (received += chunk))
+      req.on('end', () => {
+        if (req.method === 'GET' && req.url.includes('/component/depends/')) {
+          res.writeHead(400)
+          return res.end('Component not found in project')
+        }
+        if (req.method === 'GET') {
+          res.writeHead(200, { 'Content-Type': 'application/json' })
+          return res.end(
+            JSON.stringify([
+              {
+                id: 'studiocomproot-Group',
+                children: studioComponents.map((code) => ({
+                  id: `studiocomproot-Group-${code}`,
+                  isSelected: selected.has(code)
+                }))
+              }
+            ])
+          )
+        }
+        let componentId = JSON.parse(received).componentId
+        let add = req.url.includes('/component/add/')
+        posts.push({ add: add, id: componentId })
+        if (add) selected.add(componentId)
+        else selected.delete(componentId)
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end('{}')
+      })
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    let studio = {
+      studioHttpPort: server.address().port,
+      ideProjectPath: studioProject
+    }
+    let sent = (add) =>
+      posts
+        .filter((p) => p.add === add)
+        .map((p) => p.id)
+        .sort()
+    try {
+      await body(studio, { selected, posts, sent })
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  }
+
+  const zigbeeStudioPackages = {
+    zclProperties: [env.builtinSilabsZclMetafile()],
+    generationTemplate: [
+      env.locateProjectResource(
+        './test/resource/meta/zigbee-component-templates.json'
+      )
+    ]
+  }
+  const matterStudioPackages = {
+    zclProperties: [env.locateProjectResource('./zcl-builtin/matter/zcl.json')],
+    generationTemplate: [
+      env.locateProjectResource(
+        './test/resource/meta/matter-component-templates.json'
+      )
+    ]
+  }
+  test(
+    'cli: adding an endpoint installs only the missing components, deleting one removes only the unused',
+    async () => {
+      let file = path.join(workDir, 'studio-endpoints.zap')
+      await withFakeStudio(['zigbee_on_off'], async (studio, fake) => {
+        let run = (overrides) =>
+          runCli({
+            ...zigbeeStudioPackages,
+            ...studio,
+            zapFile: file,
+            ...overrides
+          })
+
+        expect((await run({ cliOperation: 'new' })).code).toBe(0)
+
+        // On/Off was already installed, so only what the device type adds
+        // beyond it is asked for.
+        let first = await run({
+          cliOperation: 'endpoint.create',
+          endpoint: 1,
+          deviceType: ['ZLL-onofflight']
+        })
+        expect(first.code).toBe(0)
+        expect(fake.sent(true)).toEqual([
+          'zigbee_zll_identify_server',
+          'zigbee_zll_level_control_server'
+        ])
+        expect(fake.sent(true)).not.toContain('zigbee_on_off')
+
+        // A second endpoint of the same kind has nothing new to install.
+        let before = fake.posts.length
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 2,
+              deviceType: ['ZLL-onofflight']
+            })
+          ).code
+        ).toBe(0)
+        expect(fake.posts.length).toBe(before)
+
+        // While endpoint 1 still uses them, deleting endpoint 2 removes nothing.
+        expect(
+          (await run({ cliOperation: 'endpoint.delete', endpoint: 2 })).code
+        ).toBe(0)
+        expect(fake.sent(false)).toEqual([])
+        expect(fake.selected.has('zigbee_on_off')).toBe(true)
+
+        // The last user of those clusters going takes the components with it.
+        let removed = await run({
+          cliOperation: 'endpoint.delete',
+          endpoint: 1
+        })
+        expect(removed.code).toBe(0)
+        expect(fake.sent(false)).toEqual([
+          'zigbee_on_off',
+          'zigbee_zll_identify_server',
+          'zigbee_zll_level_control_server'
+        ])
+        expect(removed.output).toContain(
+          'Studio component zigbee_on_off: removed'
+        )
+        expect([...fake.selected]).toEqual([])
+
+        // Nothing left to take out the second time round.
+        let removals = fake.sent(false).length
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 3,
+              deviceType: ['ZLL-onofflight']
+            })
+          ).code
+        ).toBe(0)
+        expect(
+          (await run({ cliOperation: 'endpoint.delete', endpoint: 3 })).code
+        ).toBe(0)
+        expect(fake.sent(false).length).toBe(removals * 2)
+      })
+    },
+    testUtil.timeout.long()
+  )
+
+  test(
+    'cli: an endpoint with several device types installs the union once and keeps what another endpoint needs',
+    async () => {
+      let file = path.join(workDir, 'studio-multiple-device-types.zap')
+      await withFakeStudio([], async (studio, fake) => {
+        let run = (overrides) =>
+          runCli({
+            ...matterStudioPackages,
+            ...studio,
+            zapFile: file,
+            ...overrides
+          })
+
+        expect((await run({ cliOperation: 'new' })).code).toBe(0)
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 1,
+              deviceType: ['MA-dimmablelight', 'MA-onofflight']
+            })
+          ).code
+        ).toBe(0)
+        // Both device types need On/Off and Level Control, and the two Level
+        // Control and Color Control clusters share one component. Each is
+        // installed a single time.
+        expect(fake.sent(true)).toEqual([
+          'matter_color_control',
+          'matter_on_off'
+        ])
+        expect(fake.posts.filter((p) => p.add)).toHaveLength(2)
+
+        // A plain on/off light needs On/Off only, and it is already there.
+        let before = fake.posts.length
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 2,
+              deviceType: ['MA-onofflight']
+            })
+          ).code
+        ).toBe(0)
+        expect(fake.posts.length).toBe(before)
+
+        // Deleting the dimmable light must leave On/Off, which endpoint 2 uses,
+        // and take the Level Control component that nothing else does.
+        expect(
+          (await run({ cliOperation: 'endpoint.delete', endpoint: 1 })).code
+        ).toBe(0)
+        expect(fake.sent(false)).toEqual(['matter_color_control'])
+        expect(fake.selected.has('matter_on_off')).toBe(true)
+
+        expect(
+          (await run({ cliOperation: 'endpoint.delete', endpoint: 2 })).code
+        ).toBe(0)
+        expect(fake.sent(false)).toEqual([
+          'matter_color_control',
+          'matter_on_off'
+        ])
+      })
+    },
+    testUtil.timeout.long()
+  )
+
+  test(
+    'cli: changing an endpoint device type switches off what only the old one brought, and its components',
+    async () => {
+      let file = path.join(workDir, 'studio-device-type-change.zap')
+      await withFakeStudio([], async (studio, fake) => {
+        let run = (overrides) =>
+          runCli({
+            ...matterStudioPackages,
+            ...studio,
+            zapFile: file,
+            ...overrides
+          })
+        let levelControlOn = async (endpoint) => {
+          let listed = await run({
+            cliOperation: 'cluster.list',
+            endpoint: endpoint,
+            enabledOnly: true,
+            format: 'json'
+          })
+          expect(listed.code).toBe(0)
+          return JSON.parse(listed.output).operations[0].rows.some(
+            (r) => r.name === 'Level Control'
+          )
+        }
+
+        expect((await run({ cliOperation: 'new' })).code).toBe(0)
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 1,
+              deviceType: ['MA-dimmablelight']
+            })
+          ).code
+        ).toBe(0)
+        // A second endpoint on On/Off keeps that component needed.
+        expect(
+          (
+            await run({
+              cliOperation: 'endpoint.create',
+              endpoint: 2,
+              deviceType: ['MA-onofflight']
+            })
+          ).code
+        ).toBe(0)
+        expect(await levelControlOn(1)).toBe(true)
+
+        // Dimmable light becomes a plain on/off light. Level Control came only
+        // from the dimmable light, so it goes off and its component goes with it.
+        let replaced = await run({
+          cliOperation: 'devicetype.set',
+          endpoint: 1,
+          deviceType: ['MA-onofflight']
+        })
+        expect(replaced.code).toBe(0)
+        expect(await levelControlOn(1)).toBe(false)
+        expect(fake.sent(false)).toEqual(['matter_color_control'])
+        // On/Off is still wanted by endpoint 2, so it is not removed.
+        expect(fake.selected.has('matter_on_off')).toBe(true)
+
+        // Adding a device type installs what it brings, which the CLI did not do before.
+        let added = await run({
+          cliOperation: 'devicetype.add',
+          endpoint: 2,
+          deviceType: ['MA-dimmablelight']
+        })
+        expect(added.code).toBe(0)
+        expect(fake.sent(true)).toContain('matter_color_control')
+        expect(await levelControlOn(2)).toBe(true)
+      })
+    },
+    testUtil.timeout.long()
+  )
+
+  test(
+    "cli: in a multiprotocol file each endpoint only touches its own protocol's components",
+    async () => {
+      // The shipped multiprotocol file, pointed at templates that map clusters
+      // to components. It holds a Matter root node, a Zigbee endpoint 1 and a
+      // Matter endpoint 1 that carries two device types.
+      let multiprotocol = JSON.parse(
+        fs.readFileSync(testUtil.zigbeeTestFile.multiProtocol, 'utf8')
+      )
+      let templates = {
+        matter: 'meta/matter-component-templates.json',
+        zigbee: 'meta/zigbee-component-templates-keep.json'
+      }
+      multiprotocol.package.forEach((pkg) => {
+        if (pkg.type === 'gen-templates-json') {
+          pkg.path = templates[pkg.category]
+          delete pkg.version
+        }
+      })
+      let file = path.join(
+        path.dirname(testUtil.zigbeeTestFile.multiProtocol),
+        'cli-studio-multiprotocol.zap'
+      )
+      fs.writeFileSync(file, JSON.stringify(multiprotocol))
+      repoScratchFiles.push(file)
+
+      await withFakeStudio(studioComponents, async (studio, fake) => {
+        let run = (overrides) =>
+          runCli({
+            ...multiprotocolPackages,
+            generationTemplate: [
+              env.locateProjectResource(
+                './test/resource/meta/zigbee-component-templates-keep.json'
+              ),
+              env.locateProjectResource(
+                './test/resource/meta/matter-component-templates.json'
+              )
+            ],
+            ...studio,
+            zapFile: file,
+            ...overrides
+          })
+
+        // Everything is installed, so a new Matter endpoint has nothing to add.
+        let added = await run({
+          cliOperation: 'endpoint.create',
+          endpoint: 5,
+          deviceType: ['MA-onofflight'],
+          category: 'matter'
+        })
+        expect(added.errors).toBe('')
+        expect(added.code).toBe(0)
+        expect(fake.posts).toEqual([])
+
+        // Matter endpoint 1 carries two device types. Endpoint 5 still needs
+        // On/Off, so only the Level Control component goes.
+        let first = await run({
+          cliOperation: 'endpoint.delete',
+          endpoint: 1,
+          category: 'matter'
+        })
+        expect(first.errors).toBe('')
+        expect(first.code).toBe(0)
+        expect(fake.sent(false)).toEqual(['matter_color_control'])
+
+        let second = await run({
+          cliOperation: 'endpoint.delete',
+          endpoint: 5,
+          category: 'matter'
+        })
+        expect(second.code).toBe(0)
+        expect(fake.sent(false)).toEqual([
+          'matter_color_control',
+          'matter_on_off'
+        ])
+
+        // The Zigbee endpoint 1 is untouched by all of that, and Zigbee's
+        // templates do not ask for removal, so deleting it keeps its
+        // components whatever Matter's templates say.
+        let zigbee = await run({
+          cliOperation: 'endpoint.delete',
+          endpoint: 1,
+          category: 'zigbee'
+        })
+        expect(zigbee.code).toBe(0)
+        expect(fake.sent(false)).toEqual([
+          'matter_color_control',
+          'matter_on_off'
+        ])
+        expect(fake.selected.has('zigbee_on_off')).toBe(true)
+        expect(fake.sent(true)).toEqual([])
+      })
     },
     testUtil.timeout.long()
   )

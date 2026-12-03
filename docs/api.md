@@ -741,6 +741,7 @@ can require it without pulling in Quasar, and so `tsc` / packaging include it.
 * [Shared API: UC component ids](#module_Shared API_ UC component ids)
     * [~extractUcClusterCode(id)](#module_Shared API_ UC component ids..extractUcClusterCode) ⇒ <code>string</code>
     * [~splitComponentIds(ids)](#module_Shared API_ UC component ids..splitComponentIds) ⇒ <code>Array.&lt;string&gt;</code>
+    * [~selectionByCode(tree)](#module_Shared API_ UC component ids..selectionByCode) ⇒ <code>Map.&lt;string, boolean&gt;</code>
 
 <a name="module_Shared API_ UC component ids..extractUcClusterCode"></a>
 
@@ -776,6 +777,23 @@ Split a cluster extension default value into component ids.
 | Param | Type |
 | --- | --- |
 | ids | <code>\*</code> | 
+
+<a name="module_Shared API_ UC component ids..selectionByCode"></a>
+
+### Shared API: UC component ids~selectionByCode(tree) ⇒ <code>Map.&lt;string, boolean&gt;</code>
+Flattens a Studio project component tree into what is currently installed,
+keyed by the short component code so that ids written in different formats
+(the cluster mapping's, and the tree's own) compare equal.
+
+Only leaves are components; the groups above them are skipped. A component
+listed under more than one group counts as selected if any listing is.
+
+**Kind**: inner method of [<code>Shared API: UC component ids</code>](#module_Shared API_ UC component ids)  
+**Returns**: <code>Map.&lt;string, boolean&gt;</code> - short component code -> isSelected  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| tree | <code>Array</code> | Response of Studio's "all components for project" call. |
 
 <a name="module_CLI API_ command line"></a>
 
@@ -2935,6 +2953,8 @@ cached on the context for the duration of a run.
     * [~updateRequiredElementWarnings()](#module_Configuration API_ session edits..updateRequiredElementWarnings)
     * [~featureRequirementData(ctx, endpoint, cluster, [allowMissingMap])](#module_Configuration API_ session edits..featureRequirementData) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~updateRequiredElementWarning(ctx, endpoint, cluster, kind, elementId, added)](#module_Configuration API_ session edits..updateRequiredElementWarning) ⇒ <code>Promise</code>
+    * [~deviceTypeDefaultSides(db, deviceTypeRefs)](#module_Configuration API_ session edits..deviceTypeDefaultSides) ⇒ <code>Promise.&lt;Map.&lt;string, {clusterRef: number, side: string}&gt;&gt;</code>
+    * [~changeEndpointTypeDeviceTypes(ctx, endpointTypeId, changes)](#module_Configuration API_ session edits..changeEndpointTypeDeviceTypes) ⇒ <code>Promise.&lt;Array&gt;</code>
 
 <a name="module_Configuration API_ session edits..enableClusterStep"></a>
 
@@ -3424,6 +3444,44 @@ notice the user interface raises when a checkbox goes against conformance.
 | kind | <code>string</code> | 'attributes', 'commands' or 'events'. |
 | elementId | <code>number</code> |  |
 | added | <code>boolean</code> | Whether the element was switched on. |
+
+<a name="module_Configuration API_ session edits..deviceTypeDefaultSides"></a>
+
+### Configuration API: session edits~deviceTypeDefaultSides(db, deviceTypeRefs) ⇒ <code>Promise.&lt;Map.&lt;string, {clusterRef: number, side: string}&gt;&gt;</code>
+The cluster sides a set of device types switches on by default, keyed by
+cluster and side.
+
+**Kind**: inner method of [<code>Configuration API: session edits</code>](#module_Configuration API_ session edits)  
+
+| Param | Type |
+| --- | --- |
+| db | <code>\*</code> | 
+| deviceTypeRefs | <code>Array.&lt;number&gt;</code> | 
+
+<a name="module_Configuration API_ session edits..changeEndpointTypeDeviceTypes"></a>
+
+### Configuration API: session edits~changeEndpointTypeDeviceTypes(ctx, endpointTypeId, changes) ⇒ <code>Promise.&lt;Array&gt;</code>
+Writes a change to the device types of an endpoint type, and switches off the
+cluster sides that only the device types it drops had switched on.
+
+Adding a device type enables its defaults, which `updateEndpointType` already
+does. Dropping one used to leave its clusters on, and with them their UC
+components, so an endpoint kept what its device type no longer implied. A
+side is switched off only when the device type that brought it is gone and
+no remaining device type brings it too. ZAP cannot tell a side the user
+switched on by hand from one a device type brought, so a hand-enabled side
+that a dropped device type also defaulted is switched off as well.
+
+Writes only. Studio is for the caller, which has the sides returned here.
+
+**Kind**: inner method of [<code>Configuration API: session edits</code>](#module_Configuration API_ session edits)  
+**Returns**: <code>Promise.&lt;Array&gt;</code> - the sides switched off, as `{ clusterRef, side, enabled }`  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| ctx | <code>\*</code> |  |
+| endpointTypeId | <code>number</code> |  |
+| changes | <code>Array</code> | `{ key, value, type }` as `updateEndpointType` takes them |
 
 <a name="module_JS API_ shared cluster state"></a>
 
@@ -20467,6 +20525,7 @@ This module provides the REST API to the user specific data.
 
 
 * [REST API: endpoint](#module_REST API_ endpoint)
+    * [~studioComponentOptions(db, request)](#module_REST API_ endpoint..studioComponentOptions) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~httpDeleteEndpoint(db)](#module_REST API_ endpoint..httpDeleteEndpoint) ⇒
     * [~httpDeleteEndpointType(db)](#module_REST API_ endpoint..httpDeleteEndpointType) ⇒
     * [~httpPostEndpoint(db)](#module_REST API_ endpoint..httpPostEndpoint) ⇒
@@ -20474,6 +20533,23 @@ This module provides the REST API to the user specific data.
     * [~httpPostEndpointType(db)](#module_REST API_ endpoint..httpPostEndpointType) ⇒
     * [~httpGetInitialComposition(db)](#module_REST API_ endpoint..httpGetInitialComposition) ⇒ <code>function</code>
     * [~httpPatchEndpointType(db)](#module_REST API_ endpoint..httpPatchEndpointType) ⇒
+
+<a name="module_REST API_ endpoint..studioComponentOptions"></a>
+
+### REST API: endpoint~studioComponentOptions(db, request) ⇒ <code>Promise.&lt;\*&gt;</code>
+Options that let an endpoint edit keep the Studio project's UC components in
+step with it, when the session is attached to a project and the user has not
+switched component toggling off. The interface used to send those requests
+itself, one cluster at a time; doing it here is what covers every way an
+endpoint can come or go.
+
+**Kind**: inner method of [<code>REST API: endpoint</code>](#module_REST API_ endpoint)  
+**Returns**: <code>Promise.&lt;\*&gt;</code> - options for `executeRequest`  
+
+| Param | Type |
+| --- | --- |
+| db | <code>\*</code> | 
+| request | <code>\*</code> | 
 
 <a name="module_REST API_ endpoint..httpDeleteEndpoint"></a>
 
