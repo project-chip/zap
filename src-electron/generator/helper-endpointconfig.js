@@ -796,7 +796,10 @@ function endpoint_attribute_long_defaults(options) {
     if (littleEndian && !types.isString(ld.type)) {
       // ld.value is in big-endian order.  For types for which endianness
       // matters, we need to reverse it.
-      let valArr = value.split(/\s*,\s*/).filter((s) => s.length != 0)
+      let valArr = value
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length != 0)
       valArr.reverse()
       value = valArr.join(', ') + ', '
     }

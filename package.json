@@ -184,7 +184,6 @@
     "@electron/rebuild": "^4.2.1",
     "@quasar/app-webpack": "^3.13.3",
     "@quasar/quasar-app-extension-testing": "^2.2.0",
-    "@quasar/quasar-app-extension-testing-e2e-cypress": "^6.1.0",
     "@quasar/quasar-app-extension-testing-unit-jest": "^3.0.2",
     "@vue/test-utils": "^2.4.6",
     "@yao-pkg/pkg": "^6.25.0",
@@ -193,7 +192,7 @@
     "babel-plugin-istanbul": "^7.0.1",
     "cross-env": "^7.0.3",
     "cross-spawn": "^7.0.3",
-    "cypress": "^13.6.6",
+    "cypress": "^15.21.2",
     "date-fns": "^3.6.0",
     "electron": "^44.11.3",
     "electron-builder": "^24.0.0",
@@ -223,6 +222,7 @@
     "prettier": "3.6.2",
     "pretty-quick": "4.2.2",
     "sonar-scanner": "^3.1.0",
+    "start-server-and-test": "^2.1.5",
     "test-utils": "^1.1.1",
     "typescript": "4.6",
     "workbox-webpack-plugin": "^7.1.0"
@@ -340,6 +340,7 @@
     ],
     "include": [
       "src/**/*.js",
+      "src/**/*.vue",
       "src-electron/**/*.js",
       "src-shared/**/*.js"
     ],

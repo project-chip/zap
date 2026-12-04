@@ -1,0 +1,20 @@
+{{#zcl_clusters}}
+{{#if (is_equal name "On/Off")}}
+CLUSTER {{asUpperCamelCase name}} compat={{compatClusterNameRemapping name}} availability={{availability "OnOff"}} swift={{swiftAvailability "OnOff"}}
+{{#zcl_attributes_server}}
+{{#if (is_equal name "OnOff")}}
+ATTR {{name}} compat={{compatAttributeNameRemapping ../name name}} availability={{availability "OnOff" attribute="OnOff"}} supported={{isSupported "OnOff" attribute="OnOff"}} provisional={{isProvisional "OnOff" attribute="OnOff"}}
+{{/if}}
+{{/zcl_attributes_server}}
+{{#zcl_commands}}
+{{#if (is_equal name "Toggle")}}
+COMMAND {{name}} compat={{compatCommandNameRemapping ../name name}} availability={{availability "OnOff" command="Toggle"}}
+{{/if}}
+{{/zcl_commands}}
+{{#async_if (async_and (isSupported "OnOff" attribute="OnOff") (not (wasRemoved "OnOff" attribute="OnOff")))}}
+KEPT {{asUpperCamelCase name}}
+{{else}}
+DROPPED {{asUpperCamelCase name}}
+{{/async_if}}
+{{/if}}
+{{/zcl_clusters}}

@@ -1,0 +1,1 @@
+{{name}} [{{type}}{{#if entryType}}<{{entryType}}>{{/if}}] enc={{zapTypeToEncodableClusterObjectType type ns=ns}} dec={{zapTypeToDecodableClusterObjectType type ns=ns isArgument=true}} bare={{zapTypeToEncodableClusterObjectType type forceNotList=true forceNotNullable=true forceNotOptional=true}}

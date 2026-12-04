@@ -1,0 +1,70 @@
+{
+  "name": "Matter app helpers test templates with overrides and config",
+  "version": "matter-app-helpers-config",
+  "category": "matter",
+  "helpers": [
+    "common/ChipTypesHelper.js",
+    "common/ListHelper.js",
+    "common/StringHelper.js",
+    "common/attributes/Accessors.js",
+    "partials/helper.js",
+    "templates/app/helper.js",
+    "templates/chip/helper.js"
+  ],
+  "partials": [
+    {
+      "name": "header",
+      "path": "../matter3/partials/header.zapt"
+    },
+    {
+      "name": "type_row",
+      "path": "partials/type_row.zapt"
+    },
+    {
+      "name": "cluster_types",
+      "path": "partials/cluster_types.zapt"
+    },
+    {
+      "name": "python_types",
+      "path": "partials/python_types.zapt"
+    }
+  ],
+  "resources": {
+    "config-data": "config-data.yaml",
+    "weak-enum-list": "weak-enum-list.yaml",
+    "legacy-struct-list": "legacy-struct-list.yaml"
+  },
+  "templates": [
+    {
+      "path": "app-helpers.zapt",
+      "name": "App helpers",
+      "output": "app-helpers.out"
+    },
+    {
+      "path": "python-types.zapt",
+      "name": "Python types",
+      "output": "python-types.out"
+    },
+    {
+      "path": "typed-literals.zapt",
+      "name": "Typed literals",
+      "output": "typed-literals.out"
+    },
+    {
+      "path": "config-lists.zapt",
+      "name": "Config lists",
+      "output": "config-lists.out"
+    },
+    {
+      "path": "chip-iterators.zapt",
+      "name": "Chip iterators",
+      "output": "chip-iterators.out"
+    },
+    {
+      "path": "../matter3/endpoint_config.zapt",
+      "name": "Endpoint Config",
+      "output": "endpoint_config.h"
+    }
+  ],
+  "override": "../../../src-electron/generator/matter/app/zap-templates/common/override.js"
+}

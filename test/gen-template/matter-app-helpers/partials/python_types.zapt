@@ -1,0 +1,9 @@
+CLUSTER {{name}}
+{{#zcl_attributes_server}}
+PYATTR {{name}} [{{type}}] py={{zapTypeToPythonClusterObjectType type ns=parent.name}} bare={{zapTypeToPythonClusterObjectType type ns=parent.name forceNotList=true forceNotNullable=true forceNotOptional=true}} default={{getPythonFieldDefault type ns=parent.name}} bareDefault={{getPythonFieldDefault type ns=parent.name forceNotList=true forceNotNullable=true forceNotOptional=true}}
+{{/zcl_attributes_server}}
+{{#zcl_commands_source_client}}
+{{#zcl_command_arguments}}
+PYARG {{name}} [{{type}}] py={{zapTypeToPythonClusterObjectType type ns=parent.parent.name}} default={{getPythonFieldDefault type ns=parent.parent.name}}
+{{/zcl_command_arguments}}
+{{/zcl_commands_source_client}}

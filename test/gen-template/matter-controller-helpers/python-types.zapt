@@ -1,0 +1,17 @@
+{{#zcl_clusters}}
+{{#zcl_attributes_server}}
+PY ATTR {{../name}}.{{name}}: {{as_underlying_python_zcl_type type ../id}}
+{{/zcl_attributes_server}}
+{{/zcl_clusters}}
+{{#zcl_clusters}}
+{{#if (is_str_equal name "On/Off")}}
+{{#zcl_attributes_server}}
+{{#if (is_str_equal name "OnTime")}}
+PYOVR {{../name}}.{{name}}: {{as_underlying_python_zcl_type type ../id int16u="uint16"}}
+{{/if}}
+{{#if (is_str_equal name "OnOff")}}
+PYOVR {{../name}}.{{name}}: {{as_underlying_python_zcl_type type ../id boolean="bool"}}
+{{/if}}
+{{/zcl_attributes_server}}
+{{/if}}
+{{/zcl_clusters}}

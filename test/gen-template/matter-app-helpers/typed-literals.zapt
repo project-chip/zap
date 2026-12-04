@@ -1,0 +1,15 @@
+{{> header}}
+LITERAL int32s={{asTypedLiteral 5 "int32s"}}
+LITERAL int64s={{asTypedLiteral -5 "int64s"}}
+LITERAL int8u={{asTypedLiteral 5 "int8u"}}
+LITERAL int16u={{asTypedLiteral 5 "int16u"}}
+LITERAL int32u={{asTypedLiteral 5 "int32u"}}
+LITERAL int64u={{asTypedLiteral 5 "int64u"}}
+LITERAL single_whole={{asTypedLiteral 5 "single"}}
+LITERAL single_fraction={{asTypedLiteral 1.5 "single"}}
+LITERAL double={{asTypedLiteral 1.5 "double"}}
+LITERAL boolean={{asTypedLiteral 1 "boolean"}}
+LITERAL text={{asTypedLiteral "hello" "int8u"}}
+EXPRESSION number={{asTypedExpression 5 "int8u"}}
+EXPRESSION single_token={{asTypedExpression "hello" "int8u"}}
+EXPRESSION sum={{asTypedExpression "a + b" "int16u"}}

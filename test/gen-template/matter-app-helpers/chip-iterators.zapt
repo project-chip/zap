@@ -1,0 +1,59 @@
+{{> header}}
+{{#if (chip_has_server_clusters)}}HAS_SERVER{{else}}NO_SERVER{{/if}}
+{{#if (chip_has_client_clusters)}}HAS_CLIENT{{else}}NO_CLIENT{{/if}}
+{{#if (chip_has_clusters)}}HAS_ANY{{else}}NO_ANY{{/if}}
+{{#chip_server_clusters}}
+SERVER {{name}} {{side}} {{index}}/{{count}} list={{#if (chip_server_has_list_attributes)}}yes{{else}}no{{/if}} reportable={{#if (chip_server_has_reportable_attributes)}}yes{{else}}no{{/if}}
+{{#chip_cluster_commands}}
+SCMD {{name}} {{id}} response={{responseName}}
+{{#chip_cluster_command_arguments}}
+SCMDARG {{name}} {{type}} {{chipType}} {{size}}
+{{/chip_cluster_command_arguments}}
+{{#chip_cluster_command_arguments_with_structs_expanded}}
+SCMDEXP {{name}} {{type}}
+{{/chip_cluster_command_arguments_with_structs_expanded}}
+{{/chip_cluster_commands}}
+{{#chip_cluster_responses}}
+SRESP {{name}} {{id}}
+{{#chip_cluster_response_arguments}}
+SRESPARG {{name}} {{type}}
+{{/chip_cluster_response_arguments}}
+{{/chip_cluster_responses}}
+{{#chip_server_cluster_attributes}}
+SATTR {{name}} callback={{chipCallback.name}} chipType={{chipType}} complex={{isComplex}}
+{{#if_basic_global_response}}BASICGLOBAL {{name}}{{else}}NOTBASICGLOBAL {{name}}{{/if_basic_global_response}}
+{{#if_chip_enum type}}ENUM{{else}}NOTENUM{{/if_chip_enum}}
+{{#if_chip_complex}}COMPLEX{{else}}SIMPLE{{/if_chip_complex}}
+{{#if_is_strongly_typed_chip_enum type}}STRONGENUM{{else}}WEAKENUM{{/if_is_strongly_typed_chip_enum}}
+{{#if_is_strongly_typed_bitmap type}}STRONGBITMAP{{else}}WEAKBITMAP{{/if_is_strongly_typed_bitmap}}
+{{#if isStruct}}{{#chip_attribute_list_entryTypes}}STRUCTITEM {{name}} {{type}}
+{{/chip_attribute_list_entryTypes}}{{/if}}
+{{/chip_server_cluster_attributes}}
+{{#chip_server_cluster_events}}
+SEVENT {{name}}
+{{/chip_server_cluster_events}}
+{{#chip_available_cluster_commands}}
+AVAILABLE {{name}}
+{{/chip_available_cluster_commands}}
+{{#chip_cluster_specific_structs}}
+SPECIFICSTRUCT {{label}}
+{{/chip_cluster_specific_structs}}
+{{/chip_server_clusters}}
+{{#chip_client_clusters}}
+CLIENT {{name}} list={{#if (chip_client_has_list_attributes)}}yes{{else}}no{{/if}}
+{{/chip_client_clusters}}
+{{#chip_clusters}}
+ANY {{name}} {{side}}
+{{/chip_clusters}}
+{{#chip_server_global_responses}}
+GLOBALRESPONSE {{chipCallback.name}} {{chipType}}
+{{/chip_server_global_responses}}
+{{#chip_shared_structs}}
+SHAREDSTRUCT {{label}}
+{{/chip_shared_structs}}
+{{#chip_endpoints}}
+ENDPOINT {{endpointId}}
+{{#chip_endpoint_clusters}}
+ENDPOINTCLUSTER {{../endpointId}} {{name}} {{side}}
+{{/chip_endpoint_clusters}}
+{{/chip_endpoints}}

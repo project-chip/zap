@@ -1,0 +1,24 @@
+CLUSTER {{name}} id={{id}} mei={{asMEI 65521 code}} idname={{chip_name_for_id_usage name}}
+{{#zcl_attributes_server}}
+{{#first}}specific={{#if (hasSpecificAttributes)}}yes{{else}}no{{/if}}
+{{/first}}
+ATTR {{> type_row ns=parent.name}} nonzero={{#if_is_non_zero_default defaultValue}}yes{{else}}no{{/if_is_non_zero_default}} hasname={{#if (hasProperty this "name")}}yes{{else}}no{{/if}} hasbogus={{#if (hasProperty this "bogus")}}yes{{else}}no{{/if}}
+{{#chip_access_elements entity="attribute"}}ATTR_ACCESS {{../name}} {{operation}}={{role}}
+{{/chip_access_elements}}
+{{/zcl_attributes_server}}
+{{#zcl_commands_source_client}}
+CMD {{name}}
+{{#chip_access_elements entity="command"}}CMD_ACCESS {{../name}} {{operation}}={{role}}
+{{/chip_access_elements}}
+{{#zcl_command_arguments}}
+CMDARG {{> type_row ns=parent.parent.name}}
+{{/zcl_command_arguments}}
+{{/zcl_commands_source_client}}
+{{#zcl_events}}
+EVENT {{name}} enc={{zapTypeToEncodableClusterObjectType name ns=parent.name}} dec={{zapTypeToDecodableClusterObjectType name ns=parent.name}}
+{{#chip_access_elements entity="event"}}EVENT_ACCESS {{../name}} {{operation}}={{role}}
+{{/chip_access_elements}}
+{{/zcl_events}}
+{{#zcl_commands_that_need_timed_invoke}}
+TIMED {{name}}
+{{/zcl_commands_that_need_timed_invoke}}

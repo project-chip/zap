@@ -1,0 +1,30 @@
+{
+  "name": "Matter controller helpers test templates",
+  "version": "matter-controller-helpers",
+  "category": "matter",
+  "helpers": [
+    "common/ChipTypesHelper.js",
+    "common/StringHelper.js",
+    "templates/app/helper.js",
+    "templates/chip/helper.js",
+    "controller/java/templates/helper.js",
+    "controller/python/templates/helper.js"
+  ],
+  "templates": [
+    {
+      "path": "java-types.zapt",
+      "name": "Java type helpers",
+      "output": "java-types.out"
+    },
+    {
+      "path": "jni-types.zapt",
+      "name": "JNI type helpers",
+      "output": "jni-types.out"
+    },
+    {
+      "path": "python-types.zapt",
+      "name": "Python type helpers",
+      "output": "python-types.out"
+    }
+  ]
+}

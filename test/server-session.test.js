@@ -32,6 +32,7 @@ const util = require('../src-electron/util/util')
 let db
 let axiosInstance = null
 let sessionUuid = util.createUuid()
+let watchdogResets = 0
 
 beforeAll(async () => {
   const { port, baseUrl } = testUtil.testServer(__filename)
@@ -44,7 +45,12 @@ beforeAll(async () => {
     env.zapVersion()
   )
   await zclLoader.loadZcl(db, env.builtinSilabsZclMetafile())
-  await httpServer.initHttpServer(db, port)
+  await httpServer.initHttpServer(db, port, null, {
+    allowCors: false,
+    zcl: env.builtinSilabsZclMetafile(),
+    template: env.builtinTemplateMetafile(),
+    watchdog: { reset: () => watchdogResets++ }
+  })
 }, testUtil.timeout.medium())
 
 afterAll(
@@ -80,6 +86,16 @@ test.each([
   async (uri) => {
     let response = await axiosInstance.get(uri)
     expect(response.data).not.toBeNull()
+  },
+  testUtil.timeout.medium()
+)
+
+test(
+  'A REST request resets the server watchdog',
+  async () => {
+    let before = watchdogResets
+    await axiosInstance.get(restApi.uri.version)
+    expect(watchdogResets).toBeGreaterThan(before)
   },
   testUtil.timeout.medium()
 )

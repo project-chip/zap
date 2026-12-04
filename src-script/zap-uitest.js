@@ -75,7 +75,8 @@ if (testsType == 'zigbee') {
   printUsage()
 }
 
-let returnCode = 0
+// Stays null until Cypress exits.
+let returnCode = null
 let svr = scriptUtil.executeCmd(null, 'npm', ['run', svrCmd])
 
 let cyp = scriptUtil.executeCmd(null, 'npx', [
@@ -96,7 +97,15 @@ cyp
   })
 
 svr.then(() => {
-  if (returnCode == 0) {
+  if (returnCode == null) {
+    console.log(
+      env.formatEmojiMessage(
+        '⛔',
+        'Error: server shut down before the Cypress tests finished.'
+      )
+    )
+    process.exit(1)
+  } else if (returnCode == 0) {
     console.log(
       env.formatEmojiMessage(
         '😎',

@@ -1,0 +1,50 @@
+{
+  "name": "Matter app helpers test templates",
+  "version": "matter-app-helpers",
+  "category": "matter",
+  "helpers": [
+    "common/ChipTypesHelper.js",
+    "common/ListHelper.js",
+    "common/StringHelper.js",
+    "common/attributes/Accessors.js",
+    "partials/helper.js",
+    "templates/app/helper.js",
+    "templates/chip/helper.js"
+  ],
+  "partials": [
+    {
+      "name": "header",
+      "path": "../matter3/partials/header.zapt"
+    },
+    {
+      "name": "type_row",
+      "path": "partials/type_row.zapt"
+    },
+    {
+      "name": "cluster_types",
+      "path": "partials/cluster_types.zapt"
+    },
+    {
+      "name": "python_types",
+      "path": "partials/python_types.zapt"
+    }
+  ],
+  "resources": {},
+  "templates": [
+    {
+      "path": "app-helpers.zapt",
+      "name": "App helpers",
+      "output": "app-helpers.out"
+    },
+    {
+      "path": "chip-iterators.zapt",
+      "name": "Chip iterators",
+      "output": "chip-iterators.out"
+    },
+    {
+      "path": "../matter3/endpoint_config.zapt",
+      "name": "Endpoint Config",
+      "output": "endpoint_config.h"
+    }
+  ]
+}

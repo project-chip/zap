@@ -1,0 +1,19 @@
+{{#chip_tests "TestHelperSuiteB,Test_TC_HELPER_1" includeAllClusters=true}}
+SUITE {{name}} file={{filename}} total={{totalTests}}
+{{#chip_tests_config}}
+CONFIG {{name}} default={{defaultValue}} type={{type}}
+{{/chip_tests_config}}
+{{#chip_tests_items}}
+ITEM {{index}} "{{label}}" name={{commandName}} cluster={{cluster}}
+{{#chip_tests_item_parameters}}
+  PARAM {{name}}
+{{else}}
+  NO PARAMETERS
+{{/chip_tests_item_parameters}}
+{{#chip_tests_item_responses}}
+{{#chip_tests_item_response_parameters}}
+  RPARAM {{name}} expected={{hasExpectedValue}}:{{expectedValue}}
+{{/chip_tests_item_response_parameters}}
+{{/chip_tests_item_responses}}
+{{/chip_tests_items}}
+{{/chip_tests}}

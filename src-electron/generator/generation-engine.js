@@ -1369,7 +1369,7 @@ async function postProcessGeneratedFiles(
       genResult.generatorOptions[dbEnum.generatorOptions.postProcessMulti]
     for (const genFile of Object.keys(genResult.content)) {
       let fileName = path.join(outputDirectory, genFile)
-      cmd = cmd + ' ' + fileName
+      cmd = cmd + ' ' + util.quoteShellArgument(fileName)
     }
     postProcessPromises.push(
       util.executeExternalProgram(cmd, genResult.templatePath, {
@@ -1387,7 +1387,7 @@ async function postProcessGeneratedFiles(
       genResult.generatorOptions[dbEnum.generatorOptions.postProcessSingle]
     for (const genFile of Object.keys(genResult.content)) {
       let fileName = path.join(outputDirectory, genFile)
-      let singleCmd = cmd + ' ' + fileName
+      let singleCmd = cmd + ' ' + util.quoteShellArgument(fileName)
       postProcessPromises.push(
         util.executeExternalProgram(singleCmd, genResult.templatePath, {
           rejectOnFail: false

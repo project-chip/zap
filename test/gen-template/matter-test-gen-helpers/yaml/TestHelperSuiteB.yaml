@@ -1,0 +1,18 @@
+name: Second suite without a cluster default
+
+config:
+  nodeId: 0x1
+  endpoint: 0
+  timeout: 10
+
+tests:
+  - label: 'Start with no optional arguments'
+    cluster: 'SystemCommands'
+    command: 'Reboot'
+
+  - label: 'Write a nullable attribute'
+    cluster: 'Unit Testing'
+    command: 'writeAttribute'
+    attribute: 'nullable_int8u'
+    arguments:
+      value: null
