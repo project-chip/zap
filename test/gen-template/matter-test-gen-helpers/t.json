@@ -1,0 +1,42 @@
+{
+  "name": "Matter test generation helpers templates",
+  "version": "matter-test-gen-helpers",
+  "category": "matter",
+  "helpers": [
+    "common/ChipTypesHelper.js",
+    "common/StringHelper.js",
+    "common/ClusterTestGeneration.js",
+    "templates/app/helper.js",
+    "templates/chip/helper.js",
+    "chip-tool/templates/helper.js",
+    "chip-tool/templates/tests/helper.js"
+  ],
+  "resources": {
+    "pics-metafile": "./yaml/pics.yaml",
+    "certification-metadir": "./yaml/certification/",
+    "test-metadir": "./yaml/"
+  },
+  "override": "../../../src-electron/generator/matter/app/zap-templates/common/override.js",
+  "templates": [
+    {
+      "path": "suite.zapt",
+      "name": "Test suite from a json list",
+      "output": "suite.out"
+    },
+    {
+      "path": "suite-names.zapt",
+      "name": "Test suites from a name list",
+      "output": "suite-names.out"
+    },
+    {
+      "path": "simulated-clusters.zapt",
+      "name": "Simulated clusters",
+      "output": "simulated-clusters.out"
+    },
+    {
+      "path": "type-helpers.zapt",
+      "name": "Type helpers",
+      "output": "type-helpers.out"
+    }
+  ]
+}

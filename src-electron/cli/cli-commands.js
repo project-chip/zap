@@ -188,11 +188,14 @@ function configurationCommands() {
  * @returns {boolean} whether a positional follows
  */
 function hasPositionalAfter(argv, index) {
-  for (let i = index + 1; i < argv.length; i++) {
+  let i = index + 1
+  while (i < argv.length) {
     let arg = argv[i]
+    i += 1
     if (typeof arg !== 'string') continue
     if (arg.startsWith('-')) {
-      if (optionTakesValue(arg) && i + 1 < argv.length) i++
+      // Step over the flag's value as well when the flag takes one.
+      if (optionTakesValue(arg) && i < argv.length) i += 1
       continue
     }
     return true
@@ -259,17 +262,21 @@ function optionTakesValue(flag) {
  */
 function indexOfCliCommand(argv) {
   let commands = configurationCommands()
-  for (let i = 0; i < argv.length; i++) {
+  let i = 0
+  while (i < argv.length) {
+    let index = i
     let arg = argv[i]
+    i += 1
     if (typeof arg !== 'string') continue
     if (arg.startsWith('-')) {
-      if (optionTakesValue(arg) && i + 1 < argv.length) i++
+      // Step over the flag's value as well when the flag takes one.
+      if (optionTakesValue(arg) && i < argv.length) i += 1
       continue
     }
     if (isInterpreterOrScriptPath(arg)) continue
     if (!commands.has(arg)) return -1
-    if (arg === 'new' && !hasPositionalAfter(argv, i)) return -1
-    return i
+    if (arg === 'new' && !hasPositionalAfter(argv, index)) return -1
+    return index
   }
   return -1
 }

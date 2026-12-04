@@ -1,0 +1,7 @@
+{{#chip_server_clusters}}
+{{#chip_cluster_commands}}
+{{#chip_cluster_command_arguments}}
+JNI ARG {{../../name}}.{{../name}}.{{label}}: {{asJniType type chipType parent.parent.name}} {{asJniSignature type chipType parent.parent.name false}} {{asJniSignature type chipType parent.parent.name true}}
+{{/chip_cluster_command_arguments}}
+{{/chip_cluster_commands}}
+{{/chip_server_clusters}}

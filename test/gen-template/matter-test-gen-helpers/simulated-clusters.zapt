@@ -1,0 +1,15 @@
+{{#chip_tests_only_clusters includeAllClusters=true}}
+CLUSTER {{name}}
+{{#chip_tests_only_cluster_commands}}
+  COMMAND {{name}}
+{{#chip_tests_only_cluster_command_parameters}}
+    ARGUMENT {{name}} {{type}} optional={{isOptional}}
+{{/chip_tests_only_cluster_command_parameters}}
+{{/chip_tests_only_cluster_commands}}
+{{#chip_tests_only_cluster_responses}}
+  RESPONSE {{responseName}}
+{{#chip_tests_only_cluster_response_parameters}}
+    FIELD {{name}} {{type}}
+{{/chip_tests_only_cluster_response_parameters}}
+{{/chip_tests_only_cluster_responses}}
+{{/chip_tests_only_clusters}}

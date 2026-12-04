@@ -1,0 +1,12 @@
+{{#chip_server_clusters}}
+{{#chip_cluster_commands}}
+{{#chip_cluster_command_arguments}}
+JAVA ARG {{../../name}}.{{../name}}.{{label}}: {{asJavaType type chipType parent.parent.name includeAnnotations=true}}
+JAVA RAW {{../../name}}.{{../name}}.{{label}}: {{asJavaType type chipType parent.parent.name removeGenericType=true}}
+JAVA ELEMENT {{../../name}}.{{../name}}.{{label}}: {{asJavaType type chipType parent.parent.name underlyingType=true clusterId=../../id}}
+{{/chip_cluster_command_arguments}}
+{{/chip_cluster_commands}}
+{{#chip_server_cluster_attributes}}
+JAVA ATTR {{../name}}.{{name}}: {{asJavaType type chipType ../name forceNotList=true clusterId=../id}} | {{asJavaType type null ../name includeAnnotations=true}}
+{{/chip_server_cluster_attributes}}
+{{/chip_server_clusters}}

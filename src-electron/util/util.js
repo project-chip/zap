@@ -690,7 +690,27 @@ function locateRelativeFilePath(rootFileLocations, relativeFilePath) {
 }
 
 /**
+ * Quotes one argument for the shell that executeExternalProgram runs, so a
+ * path with spaces or shell metacharacters stays a single literal argument.
+ * cmd.exe has no escape inside double quotes, but Windows paths cannot
+ * contain a double quote.
+ *
+ * @param {*} arg
+ * @param {*} platform
+ * @returns quoted argument
+ */
+function quoteShellArgument(arg, platform = process.platform) {
+  if (platform === 'win32') return `"${arg}"`
+  return `'${String(arg).replace(/'/g, `'\\''`)}'`
+}
+
+/**
  * Returns a promise of an execution of an external program.
+ *
+ * The command is run through a shell because generator options such as
+ * postProcessMulti are command lines written by the template author. Any
+ * argument that does not come from the template author must be passed
+ * through quoteShellArgument.
  *
  * @param {*} cmd
  */
@@ -1021,6 +1041,7 @@ exports.sessionDump = sessionDump
 exports.executePromisesSequentially = executePromisesSequentially
 exports.createAbsolutePath = createAbsolutePath
 exports.executeExternalProgram = executeExternalProgram
+exports.quoteShellArgument = quoteShellArgument
 exports.locateRelativeFilePath = locateRelativeFilePath
 exports.createUuid = createUuid
 exports.waitFor = waitFor

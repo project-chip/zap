@@ -244,6 +244,9 @@ async function initHttpServer(
  */
 function userSessionHandler(db, options) {
   return (req, res, next) => {
+    // A page reloaded more often than the websocket tick interval never
+    // ticks, so requests count as activity too.
+    options.watchdog?.reset()
     let sessionUuid = req.query[restApi.param.sessionId]
     let userKey = req.session.id
 

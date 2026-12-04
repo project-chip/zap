@@ -1,0 +1,8 @@
+{{> header}}
+{{#zcl_clusters}}
+{{#if (is_equal name "Access Control")}}{{> python_types}}{{/if}}
+{{#if (is_equal name "Color Control")}}{{> python_types}}{{/if}}
+{{#if (is_equal name "Basic Information")}}{{> python_types}}{{/if}}
+{{#if (is_equal name "Level Control")}}{{> python_types}}{{/if}}
+{{#if (is_equal name "Time Synchronization")}}{{> python_types}}{{/if}}
+{{/zcl_clusters}}

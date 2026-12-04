@@ -1,0 +1,288 @@
+name: Test helper coverage suite
+
+config:
+  nodeId: 0x12344321
+  cluster: 'Unit Testing'
+  endpoint: 1
+  timeout: 90
+  byteValue:
+    type: int8u
+    defaultValue: 7
+  text:
+    type: char_string
+    defaultValue: 'hello'
+
+tests:
+  # Simulated clusters.
+  - label: 'Wait for a delay'
+    cluster: 'DelayCommands'
+    command: 'WaitForMs'
+    arguments:
+      values:
+        - name: 'ms'
+          value: 100
+
+  - label: 'Log a message with a quote and an accent'
+    cluster: 'LogCommands'
+    command: 'Log'
+    PICS: 'TEST.S && !TEST.C'
+    arguments:
+      values:
+        - name: 'message'
+          value: "caf\u00e9 \"quoted\""
+
+  - label: 'Start the system skipping optional arguments'
+    cluster: 'SystemCommands'
+    command: 'Start'
+    identity: 'beta'
+    arguments:
+      values:
+        - name: 'kvs'
+          value: '/tmp/kvs'
+
+  - label: 'Compare booleans and keep the result'
+    cluster: 'EqualityCommands'
+    command: 'BooleanEquals'
+    arguments:
+      values:
+        - name: 'Value1'
+          value: true
+        - name: 'Value2'
+          value: false
+    response:
+      values:
+        - name: 'Equals'
+          value: false
+          saveAs: 'sameResult'
+
+  # Commands.
+  - label: 'Command without arguments or response'
+    command: 'Test'
+
+  - label: 'Command sent to a group'
+    command: 'Test'
+    groupId: 12
+
+  - label: 'Add arguments and keep the sum'
+    command: 'TestAddArguments'
+    endpoint: 0
+    arguments:
+      values:
+        - name: 'arg1'
+          value: 1
+        - name: 'arg2'
+          value: 2
+    response:
+      values:
+        - name: 'returnValue'
+          value: 3
+          constraints:
+            minValue: 1
+            maxValue: 5
+          saveAs: 'sum'
+
+  - label: 'Specific response with errors'
+    command: 'TestSpecific'
+    response:
+      error: 'FAILURE'
+      clusterError: 5
+
+  - label: 'Numeric error'
+    command: 'TestSpecific'
+    response:
+      error: 1
+
+  - label: 'Echo a struct with an octet string'
+    command: 'SimpleStructEchoRequest'
+    arguments:
+      values:
+        - name: 'arg1'
+          value:
+            {
+              a: 5,
+              b: true,
+              c: 1,
+              d: 'hex:0a0b0c',
+              e: 'text',
+              f: 1,
+              g: 0.5,
+              h: 0.25
+            }
+    response:
+      values:
+        - name: 'arg1'
+          value:
+            {
+              a: 5,
+              b: true,
+              c: 1,
+              d: 'hex:0a0b0c',
+              e: 'text',
+              f: 1,
+              g: 0.5,
+              h: 0.25
+            }
+
+  - label: 'Reverse a list'
+    command: 'TestListInt8UReverseRequest'
+    arguments:
+      values:
+        - name: 'arg1'
+          value: [1, 2, 3]
+    response:
+      values:
+        - name: 'arg1'
+          value: [3, 2, 1]
+
+  - label: 'Nullable and optional arguments'
+    command: 'TestComplexNullableOptionalRequest'
+    arguments:
+      values:
+        - name: 'NullableInt'
+          value: null
+        - name: 'NullableString'
+          value: 'abc'
+        - name: 'NullableStruct'
+          value: null
+        - name: 'NullableList'
+          value: null
+        - name: 'OptionalInt'
+          value: 4
+
+  # Attributes.
+  - label: 'Write an attribute'
+    command: 'writeAttribute'
+    attribute: 'int8u'
+    arguments:
+      value: 5
+
+  - label: 'Write an attribute to a group'
+    command: 'writeAttribute'
+    attribute: 'int8u'
+    groupId: 7
+    arguments:
+      value: 5
+
+  - label: 'Read a nullable attribute with constraints'
+    command: 'readAttribute'
+    attribute: 'nullable_int8u'
+    fabricFiltered: false
+    response:
+      value: null
+      constraints:
+        notValue: 5
+
+  - label: 'Write an octet string attribute'
+    command: 'writeAttribute'
+    attribute: 'octet_string'
+    arguments:
+      value: 'hex:0a0B'
+
+  - label: 'Read an octet string attribute'
+    command: 'readAttribute'
+    attribute: 'octet_string'
+    response:
+      value: 'hex:abcd'
+
+  - label: 'Read a list attribute and keep it'
+    command: 'readAttribute'
+    attribute: 'list_int8u'
+    response:
+      value: [1, 2]
+      saveAs: 'savedList'
+
+  - label: 'Read an attribute with only constraints'
+    command: 'readAttribute'
+    attribute: 'range_restricted_int8u'
+    response:
+      constraints:
+        type: int8u
+        minValue: 20
+        maxValue: 100
+
+  - label: 'Read a struct attribute'
+    command: 'readAttribute'
+    attribute: 'struct_attr'
+    response:
+      value: { a: 1, b: true, c: 1, d: 'hex:00', e: 'e', f: 0, g: 1, h: 2 }
+
+  - label: 'Write a list of structs with optional members left out'
+    command: 'writeAttribute'
+    attribute: 'list_nullables_and_optionals_struct'
+    arguments:
+      value:
+        [
+          {
+            NullableInt: null,
+            NullableString: null,
+            NullableStruct: null,
+            NullableList: null
+          }
+        ]
+
+  - label: 'Subscribe to an attribute and expect a report'
+    command: 'subscribeAttribute'
+    attribute: 'boolean'
+    minInterval: 2
+    maxInterval: 10
+    response:
+      value: true
+
+  - label: 'Subscribe to an attribute without a report'
+    command: 'subscribeAttribute'
+    attribute: 'int8u'
+    minInterval: 1
+    maxInterval: 5
+
+  - label: 'Wait for a report of an attribute'
+    command: 'waitForReport'
+    attribute: 'int16u'
+    response:
+      value: 3
+
+  - label: 'Disabled step'
+    disabled: true
+    command: 'Test'
+
+  # Events.
+  - label: 'Read an event'
+    command: 'readEvent'
+    event: 'TestEvent'
+    response:
+      value: { arg1: 1, arg2: 1, arg3: true, arg4: {}, arg5: [], arg6: [] }
+
+  - label: 'Subscribe to an event'
+    command: 'subscribeEvent'
+    event: 'TestEvent'
+    minInterval: 3
+    maxInterval: 30
+
+  - label: 'Wait for a report of an event'
+    command: 'waitForReport'
+    event: 'TestEvent'
+
+  # Wait steps.
+  - label: 'Wait for an attribute read'
+    wait: 'readAttribute'
+    attribute: 'boolean'
+
+  - label: 'Wait for an attribute write'
+    wait: 'writeAttribute'
+    attribute: 'boolean'
+    arguments:
+      value: true
+
+  - label: 'Wait for an attribute subscription'
+    wait: 'subscribeAttribute'
+    attribute: 'boolean'
+
+  - label: 'Wait for an event read'
+    wait: 'readEvent'
+    event: 'TestEvent'
+
+  - label: 'Wait for an event subscription'
+    wait: 'subscribeEvent'
+    event: 'TestEvent'
+
+  - label: 'Wait for a command'
+    wait: 'TestSpecific'

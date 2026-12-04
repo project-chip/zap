@@ -1,0 +1,7 @@
+{{> header}}
+{{#zcl_clusters}}
+{{#if (is_equal name "Access Control")}}{{> cluster_types}}{{/if}}
+{{#if (is_equal name "Color Control")}}{{> cluster_types}}{{/if}}
+{{#if (is_equal name "Basic Information")}}{{> cluster_types}}{{/if}}
+{{#if (is_equal name "Door Lock")}}{{> cluster_types}}{{/if}}
+{{/zcl_clusters}}

@@ -263,7 +263,9 @@ function builtinGenTemplateMetafileByName(name) {
  * @returns {string[]} sorted unique names
  */
 function builtinZclMetafileNameList() {
-  return [...new Set(Object.keys(builtinZclMetafileNames))].sort()
+  return [...new Set(Object.keys(builtinZclMetafileNames))].sort((a, b) =>
+    a.localeCompare(b)
+  )
 }
 
 /**
@@ -272,7 +274,9 @@ function builtinZclMetafileNameList() {
  * @returns {string[]} sorted unique names
  */
 function builtinGenTemplateMetafileNameList() {
-  return [...new Set(Object.keys(builtinGenTemplateMetafileNames))].sort()
+  return [...new Set(Object.keys(builtinGenTemplateMetafileNames))].sort(
+    (a, b) => a.localeCompare(b)
+  )
 }
 
 /**

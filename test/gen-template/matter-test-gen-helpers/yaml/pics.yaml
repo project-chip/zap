@@ -1,0 +1,7 @@
+name: PICS Items
+
+PICS:
+  - label: 'Server side of the test cluster.'
+    id: TEST.S
+  - label: 'Client side of the test cluster.'
+    id: TEST.C
