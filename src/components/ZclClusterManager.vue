@@ -41,7 +41,7 @@ limitations under the License.
       <div class="row q-gutter-x-sm">
         <div v-if="enableFeature">
           <q-btn
-            class="full-height"
+            class="cluster-toolbar-btn"
             flat
             rounded
             label="Device Type Features"
@@ -74,7 +74,7 @@ limitations under the License.
         </div>
         <q-btn
           v-if="!standaloneMode()"
-          class="full-height"
+          class="cluster-toolbar-btn"
           :class="{ invisible: !showEnableAllComponents }"
           flat
           rounded
@@ -120,7 +120,7 @@ limitations under the License.
                 ? !allDomainsCollapsed
                 : allDomainsCollapsed
             "
-            class="full-height"
+            class="cluster-toolbar-btn"
             flat
             rounded
             @click="doActionFilter(actionOption)"
@@ -509,5 +509,12 @@ export default {
 <style lang="scss">
 .bar {
   padding: 15px 15px 15px 15px;
+}
+
+/* Same height as the dense outlined inputs beside them. A percentage height
+   cannot be resolved inside this wrapping row, which left the row shorter than
+   its buttons and let the cluster list slide underneath a wrapped one. */
+.cluster-toolbar-btn {
+  height: 40px;
 }
 </style>

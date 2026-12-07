@@ -30,7 +30,7 @@ describe('Testing Matter Device Type Feature Page', () => {
         cy.checkElementsToUpdateDialog(updatedElements)
 
         cy.get('[data-test="confirm-feature-update"]').click()
-        cy.get('[data-test="go-back-button"]').click()
+        cy.dataCy('btn-go-back').click()
 
         // After go back to endpoint view, wait for the cluster to be loaded
         cy.get('[data-test="Cluster"]').should('exist')
