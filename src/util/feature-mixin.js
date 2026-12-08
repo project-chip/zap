@@ -53,6 +53,18 @@ export default {
     enabledDeviceTypeFeatures() {
       return this.$store.state.zap.featureView.enabledDeviceTypeFeatures
     },
+    // ids of the cluster features whose bit is set in the feature map value;
+    // this is the model of the toggles on the cluster feature page, which need
+    // an array so a toggle can report the resulting inclusion list
+    enabledClusterFeatures() {
+      return this.clusterFeatures
+        .filter((feature) =>
+          this.getEnabledBitsFromFeatureMapValue(this.featureMapValue).includes(
+            feature.bit
+          )
+        )
+        .map((feature) => feature.featureId)
+    },
     noElementsToUpdate() {
       return (
         this.attributesToUpdate.length == 0 &&
@@ -270,6 +282,15 @@ export default {
         clusterId: cluster.id,
         endpointTypeId: this.selectedEndpointTypeId
       })
+    },
+    getEnabledBitsFromFeatureMapValue(featureMapValue) {
+      let enabledBits = []
+      for (let i = 0; i < 32; i++) {
+        if ((featureMapValue & (1 << i)) != 0) {
+          enabledBits.push(i)
+        }
+      }
+      return enabledBits
     },
     getFeatureMapBinary(value) {
       let totalBits = this.clusterFeatures.length

@@ -18,6 +18,9 @@
  * @jest-environment jsdom
  */
 
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
 const util = require('../src/util/util')
 const util2 = require('../src-electron/util/util')
 const { timeout } = require('./test-util')
@@ -185,6 +188,32 @@ test(
       (id) => !selectedIds.includes(util.extractUcClusterCode(id))
     )
     expect(missingWithGap).toEqual(['%extension-zigbee%zigbee_on_off'])
+  },
+  timeout.short()
+)
+
+test(
+  'quoteShellArgument keeps a path one literal shell argument',
+  async () => {
+    expect(util2.quoteShellArgument('/out/a b.h', 'linux')).toEqual(
+      `'/out/a b.h'`
+    )
+    expect(util2.quoteShellArgument(`/out/it's.h`, 'darwin')).toEqual(
+      `'/out/it'\\''s.h'`
+    )
+    expect(util2.quoteShellArgument('C:\\out\\a b.h', 'win32')).toEqual(
+      '"C:\\out\\a b.h"'
+    )
+    if (process.platform === 'win32') return
+    let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zap-quote-'))
+    let fileName = path.join(dir, `a b;$(touch injected)'.h`)
+    fs.writeFileSync(fileName, '')
+    await util2.executeExternalProgram(
+      `test -f ${util2.quoteShellArgument(fileName)}`,
+      dir
+    )
+    expect(fs.existsSync(path.join(dir, 'injected'))).toBe(false)
+    fs.rmSync(dir, { recursive: true, force: true })
   },
   timeout.short()
 )

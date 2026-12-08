@@ -1,0 +1,15 @@
+ClustersWithInitFunctions:
+  - Identify
+  - On/Off
+  - Level Control
+ClustersWithAttributeChangedFunctions:
+  - Identify
+  - Door Lock
+ClustersWithPreAttributeChangeFunctions:
+  - Door Lock
+  - Level Control
+ClustersWithShutdownFunctions:
+  - Door Lock
+  - Level Control
+WeaklyTypedEnums:
+  - ColorMode

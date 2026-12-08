@@ -1,0 +1,123 @@
+# Small availability fixture for the vendored darwin helper tests.
+# Releases are listed oldest first; "future" marks not-yet-shipped versions.
+- release: R1
+  versions: { iOS: '16.4', macOS: '13.3', tvOS: '16.4', watchOS: '9.4' }
+  introduced:
+    clusters: [OnOff, Descriptor, DepCluster, ProvCluster]
+    attributes:
+      OnOff:
+        - OnOff
+        - GlobalSceneControl
+        - OldAttr
+        - FutureDepAttr
+        - ProvAttr
+        - GlobalProv
+        - DupAttr
+        - RemovedAttr
+        - MismatchAttr
+      DepCluster: [EarlyAttr]
+      ProvCluster: [Whole]
+    commands:
+      OnOff: [Off, On, Toggle]
+    'command fields':
+      OnOff: { Toggle: [Mode] }
+    events:
+      OnOff: [Ev]
+    'event fields':
+      OnOff: { Ev: [Field] }
+    structs:
+      Descriptor: [DeviceTypeStruct]
+    'struct fields':
+      Descriptor: { DeviceTypeStruct: [DeviceType] }
+    enums:
+      OnOff: [EffectEnum]
+    'enum values':
+      OnOff: { EffectEnum: [Fade] }
+    bitmaps:
+      OnOff: [Features]
+    'bitmap values':
+      OnOff: { Features: [Lighting] }
+    apis: [SomeApi]
+    'global attributes': [ClusterRevision]
+    'device types': [Light]
+    ids:
+      clusters: [IdOnlyCluster]
+    'command payloads':
+      OnOff: [PayloadOnly]
+  removed:
+    attributes:
+      OnOff: [RemovedAttr]
+  renames:
+    clusters:
+      OnOff: OnOffOld
+      ApplicationBasic: AppBasicOld
+      DupRename: First
+    attributes:
+      OnOff: { OnOff: OldOnOffAttr }
+    commands:
+      OnOff: { Toggle: OldToggle }
+    structs:
+      AppBasicOld: { ApplicationStruct: ApplicationInfo }
+      OnOff: { BarStruct: OldBar }
+    'struct fields':
+      OnOff: { BarStruct: { x: OldX } }
+    events:
+      OnOff: { Ev: OldEv }
+    'event fields':
+      OnOff: { Ev: { Field: OldField } }
+    'command fields':
+      OnOff: { Toggle: { Mode: OldMode } }
+    enums:
+      OnOff: { EffectEnum: OldEffectEnum }
+    'enum values':
+      OnOff: { EffectEnum: { Fade: OldFade } }
+    bitmaps:
+      OnOff: { Features: OldFeatures }
+    'bitmap values':
+      OnOff: { Features: { Lighting: OldLighting } }
+    apis:
+      SomeApi: OldApi
+    'global attributes':
+      ClusterRevision: OldRevision
+    'device types':
+      Light: OldLight
+- release: R2
+  versions: { iOS: '17.0', macOS: '14.0', tvOS: '17.0', watchOS: '10.0' }
+  introduced:
+    attributes:
+      OnOff: [NewAttr, DupAttr]
+      DepCluster: [LateAttr]
+      ProvCluster: [Part]
+    commands:
+      OnOff: [Fresh]
+  provisional:
+    attributes:
+      OnOff: [ProvAttr, ProvOnly]
+    clusters: [ProvCluster]
+    'global attributes': [GlobalProv]
+  deprecated:
+    attributes:
+      OnOff: [OldAttr, IosOnlyAttr]
+    clusters: [DepCluster]
+  swiftUnavailable:
+    attributes:
+      OnOff: [OldAttr]
+  renames:
+    clusters:
+      DupRename: Second
+- release: R3
+  versions: future
+  introduced:
+    attributes:
+      OnOff: [FutureAttr]
+  deprecated:
+    attributes:
+      OnOff: [FutureDepAttr]
+- release: IosOnly
+  versions: { iOS: '18.0' }
+  introduced:
+    attributes:
+      OnOff: [IosOnlyAttr]
+  deprecated:
+    attributes:
+      OnOff: [MismatchAttr, OrphanAttr]

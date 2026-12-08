@@ -1,0 +1,14 @@
+{{#chip_tests "TestHelperSuiteB" includeAllClusters=true}}
+{{#chip_tests_items}}
+TEST TYPE int8u={{asTestType "int8u" false}} list={{asTestType "int8u" true}} enum={{asTestType "SimpleEnum" false}} bitmap={{asTestType "SimpleBitmap" false}}
+{{/chip_tests_items}}
+{{/chip_tests}}
+DELIMITED {{asDelimitedCommand "OnOffToggle"}}
+MIN int8s={{asTypeMinValue "int8s"}} int16u={{asTypeMinValue "int16u"}} bool={{asTypeMinValue "boolean"}} single={{asTypeMinValue "single"}}
+MAX int8s={{asTypeMaxValue "int8s"}} int16u={{asTypeMaxValue "int16u"}} bool={{asTypeMaxValue "boolean"}} double={{asTypeMaxValue "double"}} string={{asTypeMaxValue "char_string"}}
+MORE MIN {{asTypeMinValue "int16s"}} {{asTypeMinValue "int32s"}} {{asTypeMinValue "int64s"}} {{asTypeMinValue "int8u"}} {{asTypeMinValue "int32u"}} {{asTypeMinValue "int64u"}} {{asTypeMinValue "double"}}
+MORE MAX {{asTypeMaxValue "int16s"}} {{asTypeMaxValue "int32s"}} {{asTypeMaxValue "int64s"}} {{asTypeMaxValue "int8u"}} {{asTypeMaxValue "int32u"}} {{asTypeMaxValue "int64u"}} {{asTypeMaxValue "single"}}
+UTF8 {{utf8StringLength "héllo"}}
+{{#structs_with_cluster_name}}
+STRUCT {{clusterName}} {{name}}
+{{/structs_with_cluster_name}}

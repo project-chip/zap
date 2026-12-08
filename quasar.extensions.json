@@ -4,8 +4,5 @@
   },
   "@quasar/testing-unit-jest": {
     "options": ["scripts"]
-  },
-  "@quasar/testing-e2e-cypress": {
-    "options": ["scripts", "typescript", "code-coverage"]
   }
 }

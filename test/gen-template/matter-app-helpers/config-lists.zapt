@@ -1,0 +1,7 @@
+{{> header}}
+{{#if (isInConfigList "ColorMode" "WeaklyTypedEnums")}}CONFIG_WEAK ColorMode{{else}}CONFIG_NOT_WEAK ColorMode{{/if}}
+{{#if (isInConfigList "HueDirection" "WeaklyTypedEnums")}}CONFIG_WEAK HueDirection{{else}}CONFIG_NOT_WEAK HueDirection{{/if}}
+{{#if (isWeaklyTypedEnum "StepMode")}}LEGACY_WEAK StepMode{{else}}LEGACY_NOT_WEAK StepMode{{/if}}
+{{#if (isWeaklyTypedEnum "HueDirection")}}LEGACY_WEAK HueDirection{{else}}LEGACY_NOT_WEAK HueDirection{{/if}}
+{{#if (isLegacyStruct "TargetStruct")}}LEGACY_STRUCT TargetStruct{{else}}NOT_LEGACY_STRUCT TargetStruct{{/if}}
+{{#if (isLegacyStruct "OtherStruct")}}LEGACY_STRUCT OtherStruct{{else}}NOT_LEGACY_STRUCT OtherStruct{{/if}}

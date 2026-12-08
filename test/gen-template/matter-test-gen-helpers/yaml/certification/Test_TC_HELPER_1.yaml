@@ -1,0 +1,16 @@
+name: 1.1. Certification style suite
+
+config:
+  nodeId: 0x12344321
+  cluster: 'On/Off'
+  endpoint: 1
+
+tests:
+  - label: 'Turn the light on'
+    command: 'On'
+
+  - label: 'Read the OnOff attribute'
+    command: 'readAttribute'
+    attribute: 'OnOff'
+    response:
+      value: true

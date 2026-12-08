@@ -151,8 +151,7 @@ async function importSinglePackage(
 
   // Look under defaultZclMetafile and defaultTemplateFile when match is not
   // found.
-  //eslint-disable-next-line
-  let filePathToSearch = pkg.path.split(/.*[\/|\\]/).pop()
+  let filePathToSearch = pkg.path.split(/[/\\]/).pop()
   let zclFile = Array.isArray(defaultZclMetafile)
     ? defaultZclMetafile.find((f) => f != null && f.includes(filePathToSearch))
     : typeof defaultZclMetafile === 'string' &&

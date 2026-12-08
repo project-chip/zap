@@ -6,6 +6,21 @@ Cypress.on('uncaught:exception', (err, runnable) => {
   return false
 })
 
+/**
+ * Asserts that an element is visible once scrolled into view.
+ *
+ * The clusters can be far down a long list (Matter has many domains), and an
+ * element scrolled out of its container does not count as visible. Scrolling
+ * inside the assertion repeats it on every retry, so it also holds while the
+ * domains are still expanding.
+ *
+ * @param {*} $el jQuery-wrapped element under test
+ */
+function beVisibleAfterScrolling($el) {
+  $el[0].scrollIntoView({ block: 'center' })
+  expect(Cypress.dom.isVisible($el), 'cluster is visible').to.be.true
+}
+
 describe('Testing cluster filters', () => {
   it('create a new endpoint', { retries: { runMode: 2, openMode: 2 } }, () => {
     cy.visit('/')
@@ -64,8 +79,14 @@ describe('Testing cluster filters', () => {
         force: true
       })
       cy.fixture('data').then((data) => {
-        cy.get('tbody').children().contains(data.cluster9).should('be.visible')
-        cy.get('tbody').children().contains(data.cluster10).should('be.visible')
+        cy.get('tbody')
+          .children()
+          .contains(data.cluster9)
+          .should(beVisibleAfterScrolling)
+        cy.get('tbody')
+          .children()
+          .contains(data.cluster10)
+          .should(beVisibleAfterScrolling)
       })
 
       // Close All: doActionFilter sets allDomainsCollapsed = true,
@@ -92,8 +113,14 @@ describe('Testing cluster filters', () => {
       cy.dataCy('cluster-btn-closeall').should('exist')
 
       cy.fixture('data').then((data) => {
-        cy.get('tbody').children().contains(data.cluster9).should('be.visible')
-        cy.get('tbody').children().contains(data.cluster10).should('be.visible')
+        cy.get('tbody')
+          .children()
+          .contains(data.cluster9)
+          .should(beVisibleAfterScrolling)
+        cy.get('tbody')
+          .children()
+          .contains(data.cluster10)
+          .should(beVisibleAfterScrolling)
       })
     }
   )

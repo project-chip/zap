@@ -29,14 +29,16 @@ export default defineConfig({
         config.excludeSpecPattern = [
           ...(config.excludeSpecPattern || []),
           '**/zigbee/**',
-          '**/multiprotocol/**'
+          '**/multiprotocol/**',
+          '**/silabs-demo/**'
         ]
       } else if (mode === Mode.multiprotocol) {
         config.specPattern = 'cypress/e2e/**/*.cy.js'
         config.excludeSpecPattern = [
           ...(config.excludeSpecPattern || []),
           '**/zigbee/**',
-          '**/matter/**'
+          '**/matter/**',
+          '**/silabs-demo/**'
         ]
       } else if (mode === Mode.silabsdemo) {
         // Only run the silabs-demo-specific specs; exclude the regular ui suite

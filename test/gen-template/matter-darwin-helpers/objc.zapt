@@ -1,0 +1,36 @@
+{{#zcl_clusters}}
+{{#if (is_equal name "Descriptor")}}
+CLUSTER {{asUpperCamelCase name}}
+{{#zcl_attributes_server}}
+ATTR {{name}} type={{asObjectiveCType type ../name}} class={{asObjectiveCClass type ../name stronglyTypedArrays=true}} getter={{asGetterName name}} method={{asMethodName name}}
+{{/zcl_attributes_server}}
+{{#zcl_structs}}
+{{#if (is_equal name "DeviceTypeStruct")}}
+STRUCT {{name}}
+{{#zcl_struct_items}}
+FIELD {{label}} property={{asStructPropertyName label}}
+{{/zcl_struct_items}}
+{{/if}}
+{{/zcl_structs}}
+{{/if}}
+{{#if (is_equal name "On/Off")}}
+CLUSTER {{asUpperCamelCase name}}
+{{#zcl_attributes_server}}
+{{#if (is_equal name "OnOff")}}
+NUMBER {{name}} {{asObjectiveCNumberType name type}} lower={{asObjectiveCNumberType name type true}}
+{{/if}}
+{{#if (is_equal name "OnTime")}}
+NUMBER {{name}} {{asObjectiveCNumberType name type}} lower={{asObjectiveCNumberType name type true}}
+{{/if}}
+{{/zcl_attributes_server}}
+{{/if}}
+{{#if (is_equal name "Identify")}}
+CLUSTER {{asUpperCamelCase name}}
+{{#zcl_enums}}
+ENUM {{name}} => {{objCEnumName ../name name preserveAcronyms=true}}
+{{#zcl_enum_items}}
+ITEM {{label}} => {{objCEnumItemLabel label}}
+{{/zcl_enum_items}}
+{{/zcl_enums}}
+{{/if}}
+{{/zcl_clusters}}

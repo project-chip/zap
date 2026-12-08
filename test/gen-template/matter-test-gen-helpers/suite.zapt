@@ -1,0 +1,86 @@
+{{#chip_tests "tests.json" includeAllClusters=true useSynthesizeWaitForReport=true}}
+SUITE {{name}} file={{filename}} total={{totalTests}}
+{{#chip_tests_pics}}
+PICS {{id}}: {{label}}
+{{/chip_tests_pics}}
+{{#chip_tests_config}}
+CONFIG {{name}} type={{type}} chipType={{chipType}} default={{defaultValue}} nullable={{isNullable}} has={{chip_tests_config_has name}} getType={{chip_tests_config_get_type name}} getDefault={{chip_tests_config_get_default_value name}}
+{{/chip_tests_config}}
+CONFIG missing has={{chip_tests_config_has "nothing"}} numeric has={{chip_tests_config_has 5}}
+{{#chip_tests_variables}}
+VARIABLE {{name}} type={{type}} chipType={{chipType}} nullable={{isNullable}} has={{chip_tests_variables_has name}} getType={{chip_tests_variables_get_type name}} getNullable={{chip_tests_variables_is_nullable name}}
+{{else}}
+NO VARIABLES
+{{/chip_tests_variables}}
+{{#chip_tests_items}}
+ITEM {{index}} "{{label}}" name={{commandName}} cluster={{cluster}} endpoint={{endpoint}} identity={{identity}} wait={{isWait}} group={{isGroupCommand}} groupId={{groupId}} pics={{PICS}} fabricFiltered={{fabricFiltered}} subscribe={{isSubscribe}} hasReport={{hasWaitForReport}} multiple={{expectMultipleResponses}}
+{{#if isCommand}}
+  ENCODABLE {{asEncodableType}}
+{{/if}}
+{{#if isAttribute}}
+  ENCODABLE {{asEncodableType}}
+  DECODABLE {{asDecodableType}}
+{{/if}}
+{{#if isEvent}}
+  DECODABLE {{asDecodableType}}
+{{/if}}
+{{#chip_tests_item_parameters}}
+  PARAM {{name}} type={{type}} chipType={{chipType}} optional={{isOptional}}
+{{#if (isLiteralNull definedValue)}}
+    NULL VALUE
+{{else}}
+    VALUE {{definedValue}}
+{{/if}}
+{{#if (isOctetString type)}}
+{{#unless (isLiteralNull definedValue)}}
+{{#if (isHexString definedValue)}}
+    OCTET {{octetStringFromHexString definedValue}} LENGTH {{octetStringLengthFromHexString definedValue}}
+{{/if}}
+{{/unless}}
+{{/if}}
+{{#if (isCharString type)}}
+{{#unless (isLiteralNull definedValue)}}
+    ESCAPED {{octetStringEscapedForCLiteral definedValue}}
+{{/unless}}
+{{/if}}
+{{#unless (isLiteralNull definedValue)}}
+{{#if isArray}}
+{{ensureIsArray definedValue}}
+{{#chip_tests_iterate_expected_list definedValue}}
+    LISTITEM {{value}}
+{{#if_is_struct type}}
+{{#zcl_struct_items_by_struct_and_cluster_name type "Unit Testing"}}
+{{#if_include_struct_item_value ../value name}}
+      LISTSTRUCTITEM {{name}} present
+{{else}}
+      LISTSTRUCTITEM {{name}} absent
+{{/if_include_struct_item_value}}
+{{/zcl_struct_items_by_struct_and_cluster_name}}
+{{/if_is_struct}}
+{{/chip_tests_iterate_expected_list}}
+{{else}}
+{{#if_is_struct type}}
+{{#zcl_struct_items_by_struct_and_cluster_name type "Unit Testing"}}
+{{#if_include_struct_item_value ../definedValue name}}
+    STRUCTITEM {{name}} present
+{{else}}
+    STRUCTITEM {{name}} absent
+{{/if_include_struct_item_value}}
+{{/zcl_struct_items_by_struct_and_cluster_name}}
+{{/if_is_struct}}
+{{/if}}
+{{/unless}}
+{{/chip_tests_item_parameters}}
+{{#chip_tests_item_responses}}
+  RESPONSE error={{error}} clusterError={{clusterError}} command={{command}} optional={{optional}} async={{async}} name={{commandName}}
+{{#chip_tests_item_response_parameters}}
+    RPARAM {{name}} expected={{hasExpectedValue}}:{{expectedValue}} constraints={{hasExpectedConstraints}} saveAs={{saveAs}} property={{asPropertyValue}} unwrapped={{asPropertyValue dontUnwrapValue=true}}
+{{#if hasExpectedConstraints}}
+{{#chip_tests_iterate_constraints expectedConstraints}}
+      CONSTRAINT {{constraint}}={{value}}
+{{/chip_tests_iterate_constraints}}
+{{/if}}
+{{/chip_tests_item_response_parameters}}
+{{/chip_tests_item_responses}}
+{{/chip_tests_items}}
+{{/chip_tests}}

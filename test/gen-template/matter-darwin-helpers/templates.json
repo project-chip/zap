@@ -1,0 +1,27 @@
+{
+  "name": "Matter darwin helper test templates",
+  "version": "matter-darwin-helpers",
+  "category": "matter",
+  "helpers": [
+    "common/ChipTypesHelper.js",
+    "common/StringHelper.js",
+    "templates/app/helper.js",
+    "darwin/Framework/CHIP/templates/helper.js"
+  ],
+  "override": "../../../src-electron/generator/matter/app/zap-templates/common/override.js",
+  "resources": {
+    "availability-data": "availability.yaml"
+  },
+  "templates": [
+    {
+      "path": "objc.zapt",
+      "name": "Objective C naming and type helpers",
+      "output": "objc.out"
+    },
+    {
+      "path": "availability.zapt",
+      "name": "Availability helpers in template context",
+      "output": "availability.out"
+    }
+  ]
+}

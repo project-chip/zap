@@ -24495,6 +24495,7 @@ back into a JS integer.
     * [~executePromisesSequentially(arrayOfData, promiseCreator)](#module_JS API_ random utilities..executePromisesSequentially)
     * [~createAbsolutePath(relativePath, relativity, zapFilePath)](#module_JS API_ random utilities..createAbsolutePath)
     * [~locateRelativeFilePath(rootFileLocations, relativeFilePath)](#module_JS API_ random utilities..locateRelativeFilePath) ⇒
+    * [~quoteShellArgument(arg, platform)](#module_JS API_ random utilities..quoteShellArgument) ⇒
     * [~executeExternalProgram(cmd)](#module_JS API_ random utilities..executeExternalProgram)
     * [~getClusterExtensionDefault(extensions, extensionId, clusterCode)](#module_JS API_ random utilities..getClusterExtensionDefault) ⇒
     * [~getClusterExtension(extensions, property, clusterCode)](#module_JS API_ random utilities..getClusterExtension) ⇒
@@ -24648,10 +24649,31 @@ in an actual file, null is returned.
 | rootFileLocations | <code>\*</code> | Array of root file locations, typically directories |
 | relativeFilePath | <code>\*</code> | Relative path |
 
+<a name="module_JS API_ random utilities..quoteShellArgument"></a>
+
+### JS API: random utilities~quoteShellArgument(arg, platform) ⇒
+Quotes one argument for the shell that executeExternalProgram runs, so a
+path with spaces or shell metacharacters stays a single literal argument.
+cmd.exe has no escape inside double quotes, but Windows paths cannot
+contain a double quote.
+
+**Kind**: inner method of [<code>JS API: random utilities</code>](#module_JS API_ random utilities)  
+**Returns**: quoted argument  
+
+| Param | Type |
+| --- | --- |
+| arg | <code>\*</code> | 
+| platform | <code>\*</code> | 
+
 <a name="module_JS API_ random utilities..executeExternalProgram"></a>
 
 ### JS API: random utilities~executeExternalProgram(cmd)
 Returns a promise of an execution of an external program.
+
+The command is run through a shell because generator options such as
+postProcessMulti are command lines written by the template author. Any
+argument that does not come from the template author must be passed
+through quoteShellArgument.
 
 **Kind**: inner method of [<code>JS API: random utilities</code>](#module_JS API_ random utilities)  
 
