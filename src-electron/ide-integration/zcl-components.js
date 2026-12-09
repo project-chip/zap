@@ -63,9 +63,15 @@ async function getSessionGenTemplatesPackageIdForCluster(
       if (byCategory) {
         match = byCategory
       } else {
-        env.logWarning(
-          `No gen-templates package with category(${zclPkg.category}) for clusterId(${cluster.id}); falling back to first session templates package.`
-        )
+        let uncategorized = pkgs.find((p) => !p.category)
+        if (uncategorized) {
+          match = uncategorized
+        } else {
+          env.logWarning(
+            `No gen-templates package with category(${zclPkg.category}) for clusterId(${cluster.id}); skipping component lookup.`
+          )
+          return null
+        }
       }
     }
   }
