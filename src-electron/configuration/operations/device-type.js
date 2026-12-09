@@ -21,8 +21,8 @@
  * @module Configuration API: device type operations
  */
 
+const queryConfig = require('../../db/query-config.js')
 const queryZcl = require('../../db/query-zcl.js')
-const sessionEdit = require('../session-edit.js')
 const resolver = require('../resolver.js')
 const operationError = require('../errors.js')
 const outcome = require('../outcome.js')
@@ -94,19 +94,18 @@ async function deviceTypeList(ctx, params) {
 
 /**
  * Writes a new device type list onto an endpoint type, re-applying the
- * defaults of any newly added device type, switching off what the dropped ones
- * brought, and bringing the UC components of both in step with Studio.
- *
- * @returns {Promise<string[]>} messages describing what Studio did
+ * defaults of any newly added device type while preserving existing cluster
+ * selections, and installing any missing UC components in Studio.
  *
  * @param {*} ctx
  * @param {*} endpoint
  * @param {Array} devices `{ deviceTypeRef, deviceIdentifier, deviceVersion }`
- * @returns {Promise} promise of the update
+ * @returns {Promise<string[]>} messages describing what Studio did
  */
 async function writeDeviceTypes(ctx, endpoint, devices) {
-  const released = await sessionEdit.changeEndpointTypeDeviceTypes(
-    ctx,
+  await queryConfig.updateEndpointType(
+    ctx.db,
+    ctx.sessionId,
     endpoint.endpointTypeRef,
     [
       {
@@ -131,13 +130,7 @@ async function writeDeviceTypes(ctx, endpoint, devices) {
       ctx.db,
       endpoint.endpointTypeRef
     )
-  return [
-    ...(await studioComponents.installStudioComponentsForClusters(
-      ctx,
-      clusterStates
-    )),
-    ...(await studioComponents.removeStudioComponentsForClusters(ctx, released))
-  ]
+  return studioComponents.installStudioComponentsForClusters(ctx, clusterStates)
 }
 
 /**
@@ -189,9 +182,8 @@ async function deviceTypeAdd(ctx, params) {
 }
 
 /**
- * Removes a device type from an endpoint. The clusters that only that device
- * type had switched on are switched off, as the user interface does when a
- * device type is replaced.
+ * Removes a device type from an endpoint. Cluster selections that came from
+ * that device type are left alone.
  */
 async function deviceTypeRemove(ctx, params) {
   let endpoint = await resolver.resolveEndpoint(ctx, params.endpoint)

@@ -33,7 +33,6 @@ const resolver = require('../resolver.js')
 const operationError = require('../errors.js')
 const outcome = require('../outcome.js')
 
-const sessionEdit = require('../session-edit.js')
 const studioComponents = require('./studio-components.js')
 
 const result = outcome.result
@@ -752,18 +751,18 @@ async function endpointTypeCreate(ctx, params) {
 }
 
 /**
- * Updates an endpoint type. A change to its device types also switches off the
- * clusters the dropped device types brought, and their UC components when no
- * other endpoint needs them, so the endpoint ends up with what the new device
- * types imply.
+ * Updates an endpoint type using the shared query layer. Existing cluster
+ * selections are preserved and any missing UC components for enabled clusters
+ * are installed.
  */
 async function endpointTypeUpdate(ctx, params) {
   const endpointTypeId = await requireEndpointTypeInSession(
     ctx,
     params.endpointTypeId
   )
-  const released = await sessionEdit.changeEndpointTypeDeviceTypes(
-    ctx,
+  await queryConfig.updateEndpointType(
+    ctx.db,
+    ctx.sessionId,
     endpointTypeId,
     params.changes || []
   )
@@ -777,8 +776,7 @@ async function endpointTypeUpdate(ctx, params) {
     ...(await studioComponents.installStudioComponentsForClusters(
       ctx,
       clusterStates
-    )),
-    ...(await studioComponents.removeStudioComponentsForClusters(ctx, released))
+    ))
   ])
 }
 

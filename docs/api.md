@@ -2953,8 +2953,6 @@ cached on the context for the duration of a run.
     * [~updateRequiredElementWarnings()](#module_Configuration API_ session edits..updateRequiredElementWarnings)
     * [~featureRequirementData(ctx, endpoint, cluster, [allowMissingMap])](#module_Configuration API_ session edits..featureRequirementData) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~updateRequiredElementWarning(ctx, endpoint, cluster, kind, elementId, added)](#module_Configuration API_ session edits..updateRequiredElementWarning) ⇒ <code>Promise</code>
-    * [~deviceTypeDefaultSides(db, deviceTypeRefs)](#module_Configuration API_ session edits..deviceTypeDefaultSides) ⇒ <code>Promise.&lt;Map.&lt;string, {clusterRef: number, side: string}&gt;&gt;</code>
-    * [~changeEndpointTypeDeviceTypes(ctx, endpointTypeId, changes)](#module_Configuration API_ session edits..changeEndpointTypeDeviceTypes) ⇒ <code>Promise.&lt;Array&gt;</code>
 
 <a name="module_Configuration API_ session edits..enableClusterStep"></a>
 
@@ -3444,44 +3442,6 @@ notice the user interface raises when a checkbox goes against conformance.
 | kind | <code>string</code> | 'attributes', 'commands' or 'events'. |
 | elementId | <code>number</code> |  |
 | added | <code>boolean</code> | Whether the element was switched on. |
-
-<a name="module_Configuration API_ session edits..deviceTypeDefaultSides"></a>
-
-### Configuration API: session edits~deviceTypeDefaultSides(db, deviceTypeRefs) ⇒ <code>Promise.&lt;Map.&lt;string, {clusterRef: number, side: string}&gt;&gt;</code>
-The cluster sides a set of device types switches on by default, keyed by
-cluster and side.
-
-**Kind**: inner method of [<code>Configuration API: session edits</code>](#module_Configuration API_ session edits)  
-
-| Param | Type |
-| --- | --- |
-| db | <code>\*</code> | 
-| deviceTypeRefs | <code>Array.&lt;number&gt;</code> | 
-
-<a name="module_Configuration API_ session edits..changeEndpointTypeDeviceTypes"></a>
-
-### Configuration API: session edits~changeEndpointTypeDeviceTypes(ctx, endpointTypeId, changes) ⇒ <code>Promise.&lt;Array&gt;</code>
-Writes a change to the device types of an endpoint type, and switches off the
-cluster sides that only the device types it drops had switched on.
-
-Adding a device type enables its defaults, which `updateEndpointType` already
-does. Dropping one used to leave its clusters on, and with them their UC
-components, so an endpoint kept what its device type no longer implied. A
-side is switched off only when the device type that brought it is gone and
-no remaining device type brings it too. ZAP cannot tell a side the user
-switched on by hand from one a device type brought, so a hand-enabled side
-that a dropped device type also defaulted is switched off as well.
-
-Writes only. Studio is for the caller, which has the sides returned here.
-
-**Kind**: inner method of [<code>Configuration API: session edits</code>](#module_Configuration API_ session edits)  
-**Returns**: <code>Promise.&lt;Array&gt;</code> - the sides switched off, as `{ clusterRef, side, enabled }`  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| ctx | <code>\*</code> |  |
-| endpointTypeId | <code>number</code> |  |
-| changes | <code>Array</code> | `{ key, value, type }` as `updateEndpointType` takes them |
 
 <a name="module_JS API_ shared cluster state"></a>
 

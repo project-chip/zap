@@ -4307,7 +4307,7 @@ describe('cli UC component reporting', () => {
   )
 
   test(
-    'cli: changing an endpoint device type switches off what only the old one brought, and its components',
+    'cli: changing an endpoint device type preserves existing clusters and only installs missing components',
     async () => {
       let file = path.join(workDir, 'studio-device-type-change.zap')
       await withFakeStudio([], async (studio, fake) => {
@@ -4341,7 +4341,6 @@ describe('cli UC component reporting', () => {
             })
           ).code
         ).toBe(0)
-        // A second endpoint on On/Off keeps that component needed.
         expect(
           (
             await run({
@@ -4353,20 +4352,21 @@ describe('cli UC component reporting', () => {
         ).toBe(0)
         expect(await levelControlOn(1)).toBe(true)
 
-        // Dimmable light becomes a plain on/off light. Level Control came only
-        // from the dimmable light, so it goes off and its component goes with it.
+        // Overwriting the device type preserves existing cluster selections and
+        // does not remove any UC components.
         let replaced = await run({
           cliOperation: 'devicetype.set',
           endpoint: 1,
           deviceType: ['MA-onofflight']
         })
         expect(replaced.code).toBe(0)
-        expect(await levelControlOn(1)).toBe(false)
-        expect(fake.sent(false)).toEqual(['matter_color_control'])
-        // On/Off is still wanted by endpoint 2, so it is not removed.
+        expect(await levelControlOn(1)).toBe(true)
+        expect(fake.sent(false)).toEqual([])
+        expect(fake.selected.has('matter_color_control')).toBe(true)
         expect(fake.selected.has('matter_on_off')).toBe(true)
 
-        // Adding a device type installs what it brings, which the CLI did not do before.
+        // Adding a device type whose component is not yet installed installs it.
+        fake.selected.delete('matter_color_control')
         let added = await run({
           cliOperation: 'devicetype.add',
           endpoint: 2,
