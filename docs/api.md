@@ -741,6 +741,7 @@ can require it without pulling in Quasar, and so `tsc` / packaging include it.
 * [Shared API: UC component ids](#module_Shared API_ UC component ids)
     * [~extractUcClusterCode(id)](#module_Shared API_ UC component ids..extractUcClusterCode) ⇒ <code>string</code>
     * [~splitComponentIds(ids)](#module_Shared API_ UC component ids..splitComponentIds) ⇒ <code>Array.&lt;string&gt;</code>
+    * [~selectionByCode(tree)](#module_Shared API_ UC component ids..selectionByCode) ⇒ <code>Map.&lt;string, boolean&gt;</code>
 
 <a name="module_Shared API_ UC component ids..extractUcClusterCode"></a>
 
@@ -776,6 +777,23 @@ Split a cluster extension default value into component ids.
 | Param | Type |
 | --- | --- |
 | ids | <code>\*</code> | 
+
+<a name="module_Shared API_ UC component ids..selectionByCode"></a>
+
+### Shared API: UC component ids~selectionByCode(tree) ⇒ <code>Map.&lt;string, boolean&gt;</code>
+Flattens a Studio project component tree into what is currently installed,
+keyed by the short component code so that ids written in different formats
+(the cluster mapping's, and the tree's own) compare equal.
+
+Only leaves are components; the groups above them are skipped. A component
+listed under more than one group counts as selected if any listing is.
+
+**Kind**: inner method of [<code>Shared API: UC component ids</code>](#module_Shared API_ UC component ids)  
+**Returns**: <code>Map.&lt;string, boolean&gt;</code> - short component code -> isSelected  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| tree | <code>Array</code> | Response of Studio's "all components for project" call. |
 
 <a name="module_CLI API_ command line"></a>
 
@@ -20467,6 +20485,7 @@ This module provides the REST API to the user specific data.
 
 
 * [REST API: endpoint](#module_REST API_ endpoint)
+    * [~studioComponentOptions(db, request)](#module_REST API_ endpoint..studioComponentOptions) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~httpDeleteEndpoint(db)](#module_REST API_ endpoint..httpDeleteEndpoint) ⇒
     * [~httpDeleteEndpointType(db)](#module_REST API_ endpoint..httpDeleteEndpointType) ⇒
     * [~httpPostEndpoint(db)](#module_REST API_ endpoint..httpPostEndpoint) ⇒
@@ -20474,6 +20493,23 @@ This module provides the REST API to the user specific data.
     * [~httpPostEndpointType(db)](#module_REST API_ endpoint..httpPostEndpointType) ⇒
     * [~httpGetInitialComposition(db)](#module_REST API_ endpoint..httpGetInitialComposition) ⇒ <code>function</code>
     * [~httpPatchEndpointType(db)](#module_REST API_ endpoint..httpPatchEndpointType) ⇒
+
+<a name="module_REST API_ endpoint..studioComponentOptions"></a>
+
+### REST API: endpoint~studioComponentOptions(db, request) ⇒ <code>Promise.&lt;\*&gt;</code>
+Options that let an endpoint edit keep the Studio project's UC components in
+step with it, when the session is attached to a project and the user has not
+switched component toggling off. The interface used to send those requests
+itself, one cluster at a time; doing it here is what covers every way an
+endpoint can come or go.
+
+**Kind**: inner method of [<code>REST API: endpoint</code>](#module_REST API_ endpoint)  
+**Returns**: <code>Promise.&lt;\*&gt;</code> - options for `executeRequest`  
+
+| Param | Type |
+| --- | --- |
+| db | <code>\*</code> | 
+| request | <code>\*</code> | 
 
 <a name="module_REST API_ endpoint..httpDeleteEndpoint"></a>
 

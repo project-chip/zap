@@ -2,6 +2,11 @@
   "name": "Matter cluster-to-component stub",
   "version": "meta-matter-components",
   "category": "matter",
+  "options": {
+    "generator": {
+      "disableUcComponentOnZclClusterUpdate": "true"
+    }
+  },
   "templates": [],
   "zcl": {
     "cluster": {
@@ -18,6 +23,10 @@
           {
             "clusterCode": "level control-server",
             "value": ["matter_color_control"]
+          },
+          {
+            "clusterCode": "on/off-server",
+            "value": ["matter_on_off"]
           }
         ]
       }

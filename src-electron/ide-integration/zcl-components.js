@@ -63,9 +63,15 @@ async function getSessionGenTemplatesPackageIdForCluster(
       if (byCategory) {
         match = byCategory
       } else {
-        env.logWarning(
-          `No gen-templates package with category(${zclPkg.category}) for clusterId(${cluster.id}); falling back to first session templates package.`
-        )
+        let uncategorized = pkgs.find((p) => !p.category)
+        if (uncategorized) {
+          match = uncategorized
+        } else {
+          env.logWarning(
+            `No gen-templates package with category(${zclPkg.category}) for clusterId(${cluster.id}); skipping component lookup.`
+          )
+          return null
+        }
       }
     }
   }
@@ -178,17 +184,27 @@ async function filterOutComponentsStillRequired(db, sessionId, componentIds) {
     db,
     sessionId
   )
-  if (endpointTypes.length > 0) {
-    let clusters =
-      await queryEndpointType.selectAllClustersDetailsFromEndpointTypes(
+  // Read per endpoint type rather than through a grouped query: that one folds
+  // clusters of the same name and side into a single row, so in a
+  // multiprotocol file a Zigbee and a Matter cluster of the same name would
+  // hide each other, and a component still in use would be removed.
+  let seen = new Set()
+  for (const endpointType of endpointTypes) {
+    let states = await queryZcl.selectEndpointTypeClustersByEndpointTypeId(
+      db,
+      endpointType.endpointTypeId
+    )
+    for (const state of states) {
+      if (!state.enabled || !state.clusterRef || !state.side) continue
+      let key = `${state.clusterRef}:${state.side}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      let ids = await getComponentIdsByCluster(
         db,
-        endpointTypes
+        sessionId,
+        state.clusterRef,
+        [state.side]
       )
-    for (const cluster of clusters) {
-      if (!cluster.id || !cluster.side) continue
-      let ids = await getComponentIdsByCluster(db, sessionId, cluster.id, [
-        cluster.side
-      ])
       for (const componentId of ids) {
         stillRequired.add(ucComponent.extractUcClusterCode(componentId))
         // Also keep the full id so exact-string comparisons still work.
@@ -205,6 +221,8 @@ async function filterOutComponentsStillRequired(db, sessionId, componentIds) {
   })
 }
 
+exports.getSessionGenTemplatesPackageIdForCluster =
+  getSessionGenTemplatesPackageIdForCluster
 exports.getComponentIdsByCluster = getComponentIdsByCluster
 exports.filterOutComponentsStillRequired = filterOutComponentsStillRequired
 exports.getMergedSessionPackageExtensions = getMergedSessionPackageExtensions

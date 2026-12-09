@@ -629,6 +629,16 @@ async function endpointDelete(ctx, params) {
     )
   }
 
+  // What the endpoint had switched on has to be read before the type goes, as
+  // that is the list of clusters whose UC components may now be unused.
+  let clusterStates =
+    endpoint.endpointTypeRef == null
+      ? []
+      : await queryZcl.selectEndpointTypeClustersByEndpointTypeId(
+          ctx.db,
+          endpoint.endpointTypeRef
+        )
+
   await queryEndpoint.deleteEndpoint(ctx.db, endpoint.id)
 
   // An endpoint whose type was already removed has a null reference, and two
@@ -645,9 +655,19 @@ async function endpointDelete(ctx, params) {
     removedEndpointTypeId = endpoint.endpointTypeRef
   }
 
-  const outcome = result(true, [
-    `Deleted endpoint ${endpoint.endpointIdentifier}`
-  ])
+  const messages = [`Deleted endpoint ${endpoint.endpointIdentifier}`]
+  // While another endpoint still uses the type, nothing it enabled has gone
+  // away. Once the type is gone, whatever no remaining endpoint enables has no
+  // reason to stay installed.
+  if (removedEndpointTypeId != null) {
+    messages.push(
+      ...(await studioComponents.removeStudioComponentsForClusters(
+        ctx,
+        clusterStates
+      ))
+    )
+  }
+  const outcome = result(true, messages)
   outcome.id = endpoint.id
   outcome.removedEndpointTypeId = removedEndpointTypeId
   return outcome
@@ -730,7 +750,11 @@ async function endpointTypeCreate(ctx, params) {
   return outcome
 }
 
-/** Updates an endpoint type using the shared query layer. */
+/**
+ * Updates an endpoint type using the shared query layer. Existing cluster
+ * selections are preserved and any missing UC components for enabled clusters
+ * are installed.
+ */
 async function endpointTypeUpdate(ctx, params) {
   const endpointTypeId = await requireEndpointTypeInSession(
     ctx,

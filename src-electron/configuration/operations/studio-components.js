@@ -31,33 +31,36 @@ const studio = require('../../ide-integration/studio-rest-api.js')
 const zclComponents = require('../../ide-integration/zcl-components.js')
 
 /**
- * Whether the data model wants UC components uninstalled when the last cluster
- * using them is switched off. Declared by the templates as a generator option,
- * exactly as the interface reads it before sending a removal.
+ * Whether the data model of a cluster wants UC components uninstalled when the
+ * last cluster using them is switched off. Declared by the templates as a
+ * generator option.
+ *
+ * The answer comes from the templates that belong to the cluster's own
+ * protocol. In a multiprotocol file the Matter templates can ask for removal
+ * while the Zigbee ones do not, and a Zigbee cluster must not inherit that.
  *
  * @param {*} ctx
+ * @param {*} cluster
  * @returns {Promise<boolean>} whether removals should be sent
  */
-async function componentRemovalEnabled(ctx) {
-  let pairs = await queryPackage.getPackageSessionPackagePairBySessionId(
+async function componentRemovalEnabled(ctx, cluster) {
+  let packageId = await zclComponents.getSessionGenTemplatesPackageIdForCluster(
     ctx.db,
-    ctx.sessionId
+    ctx.sessionId,
+    cluster
   )
-  for (const pair of pairs) {
-    let options = await queryPackage.selectAllOptionsValues(
-      ctx.db,
-      pair.pkg.id,
-      dbEnum.packageOptionCategory.generator
-    )
-    let disables = options.some(
-      (option) =>
-        option.optionCode ===
-          dbEnum.generatorOptions.disableUcComponentOnZclClusterUpdate &&
-        `${option.optionLabel}` === 'true'
-    )
-    if (disables) return true
-  }
-  return false
+  if (packageId == null) return false
+  let options = await queryPackage.selectAllOptionsValues(
+    ctx.db,
+    packageId,
+    dbEnum.packageOptionCategory.generator
+  )
+  return options.some(
+    (option) =>
+      option.optionCode ===
+        dbEnum.generatorOptions.disableUcComponentOnZclClusterUpdate &&
+      `${option.optionLabel}` === 'true'
+  )
 }
 
 /**
@@ -184,7 +187,7 @@ async function updateStudioComponents(ctx, cluster, sides, enabled) {
 
   if (enabled) return callStudioComponents(ctx, cluster, sides, true)
 
-  if (!(await componentRemovalEnabled(ctx))) return []
+  if (!(await componentRemovalEnabled(ctx, cluster))) return []
   let removable = []
   for (const side of sides) {
     if (!(await clusterStillInUse(ctx, cluster.id, side))) removable.push(side)
@@ -194,10 +197,79 @@ async function updateStudioComponents(ctx, cluster, sides, enabled) {
 }
 
 /**
+ * Asks Studio to install or uninstall the UC components behind several clusters
+ * in one request and describes what came back.
+ *
+ * The components of every cluster are gathered and de-duplicated before Studio
+ * hears about any of them, so a component several clusters share is touched
+ * once. Studio is asked only about what is not already in the wanted state,
+ * and a removal never takes a component another enabled cluster still needs,
+ * on this endpoint or any other. What was done is also pushed to the user
+ * interface, which shows it as a notification.
+ *
+ * @param {*} ctx
+ * @param {Array} selections `{ clusterId, side: [...] }` entries
+ * @param {boolean} add
+ * @returns {Promise<string[]>} messages
+ */
+async function callStudioComponentsBatch(ctx, selections, add) {
+  let outcomes
+  try {
+    outcomes = await studio.updateComponentsByClusterSelections(
+      ctx.db,
+      ctx.sessionId,
+      selections,
+      add
+    )
+  } catch (err) {
+    return [`Studio components: ${err.message || err}`]
+  }
+  if (outcomes instanceof Error) {
+    return [`Studio components: ${outcomes.message}`]
+  }
+  if (!Array.isArray(outcomes) || outcomes.length === 0) return []
+  await studio.sendComponentUpdateStatus(ctx.db, ctx.sessionId, {
+    data: outcomes,
+    added: add
+  })
+  return outcomes.map((o) =>
+    o.status === StatusCodes.OK
+      ? `Studio component ${o.id}: ${add ? 'installed' : 'removed'}`
+      : `Studio component ${o.id}: failed (${o.status})`
+  )
+}
+
+/**
+ * Groups cluster states into one `{ clusterId, side: [...] }` entry per
+ * cluster. Clusters are told apart by database id, so a Zigbee and a Matter
+ * cluster of the same name stay separate in a multiprotocol file.
+ *
+ * @param {Array} clusterStates Rows as returned for the endpoint type.
+ * @returns {Array} selections for the enabled sides
+ */
+function enabledSelections(clusterStates) {
+  let byCluster = new Map()
+  for (const state of clusterStates) {
+    if (!state.enabled) continue
+    if (!byCluster.has(state.clusterRef)) byCluster.set(state.clusterRef, [])
+    let sides = byCluster.get(state.clusterRef)
+    if (!sides.includes(state.side)) sides.push(state.side)
+  }
+  return [...byCluster].map(([clusterId, side]) => ({
+    clusterId: clusterId,
+    side: side
+  }))
+}
+
+/**
  * Installs the UC components for every cluster an endpoint has enabled. A
  * device type switches on a set of clusters at once, and the interface installs
  * the components for all of them right after the endpoint is created, so
  * hooking cluster enable alone would miss everything a device type brings.
+ *
+ * An endpoint with several device types has the union of their clusters
+ * enabled, so one pass covers them all. Components Studio already has are not
+ * installed again.
  *
  * Without Studio to install through, the whole set is reported at once rather
  * than one line per cluster.
@@ -207,24 +279,45 @@ async function updateStudioComponents(ctx, cluster, sides, enabled) {
  * @returns {Promise<string[]>} messages describing what Studio did
  */
 async function installStudioComponentsForClusters(ctx, clusterStates) {
-  let enabled = clusterStates.filter((s) => s.enabled)
+  let selections = enabledSelections(clusterStates)
   if (!ctx.studioIntegration) {
     return reportUninstalledComponents(
       ctx,
-      enabled.map((s) => ({ clusterId: s.clusterRef, sides: [s.side] }))
+      selections.map((s) => ({ clusterId: s.clusterId, sides: s.side }))
     )
   }
-  let messages = []
-  for (const state of enabled) {
-    let cluster = await queryZcl.selectClusterById(ctx.db, state.clusterRef)
+  if (selections.length === 0) return []
+  return callStudioComponentsBatch(ctx, selections, true)
+}
+
+/**
+ * Removes the UC components of the clusters an endpoint type had enabled, once
+ * the endpoint using it is gone. Call it after the endpoint and its type have
+ * been deleted, with the cluster states read before.
+ *
+ * Only clusters whose data model asked for removal are considered, judged by
+ * that cluster's own protocol, and a component survives while any remaining
+ * endpoint still has a cluster that needs it. Nothing is reported without
+ * Studio to act on, as with disabling a cluster.
+ *
+ * @param {*} ctx
+ * @param {Array} clusterStates Rows read for the endpoint type before deletion.
+ * @returns {Promise<string[]>} messages describing what Studio did
+ */
+async function removeStudioComponentsForClusters(ctx, clusterStates) {
+  if (!ctx.studioIntegration) return []
+  let selections = []
+  for (const selection of enabledSelections(clusterStates)) {
+    let cluster = await queryZcl.selectClusterById(ctx.db, selection.clusterId)
     if (cluster == null) continue
-    messages.push(
-      ...(await callStudioComponents(ctx, cluster, [state.side], true))
-    )
+    if (!(await componentRemovalEnabled(ctx, cluster))) continue
+    selections.push(selection)
   }
-  return messages
+  if (selections.length === 0) return []
+  return callStudioComponentsBatch(ctx, selections, false)
 }
 
 exports.reportUninstalledComponents = reportUninstalledComponents
 exports.updateStudioComponents = updateStudioComponents
 exports.installStudioComponentsForClusters = installStudioComponentsForClusters
+exports.removeStudioComponentsForClusters = removeStudioComponentsForClusters

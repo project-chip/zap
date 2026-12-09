@@ -21,14 +21,16 @@
  * @module Configuration API: device type operations
  */
 
-const restApi = require('../../../src-shared/rest-api.js')
 const queryConfig = require('../../db/query-config.js')
+const queryZcl = require('../../db/query-zcl.js')
 const resolver = require('../resolver.js')
 const operationError = require('../errors.js')
 const outcome = require('../outcome.js')
 
 const { listingNext, applyFilter } = require('./listing.js')
 const { lowestFreeEndpoint, deviceTypesOfEndpoint } = require('./endpoint.js')
+const studioComponents = require('./studio-components.js')
+const restApi = require('../../../src-shared/rest-api.js')
 
 const result = outcome.result
 const step = outcome.step
@@ -92,15 +94,16 @@ async function deviceTypeList(ctx, params) {
 
 /**
  * Writes a new device type list onto an endpoint type, re-applying the
- * defaults of any newly added device type.
+ * defaults of any newly added device type while preserving existing cluster
+ * selections, and installing any missing UC components in Studio.
  *
  * @param {*} ctx
  * @param {*} endpoint
  * @param {Array} devices `{ deviceTypeRef, deviceIdentifier, deviceVersion }`
- * @returns {Promise} promise of the update
+ * @returns {Promise<string[]>} messages describing what Studio did
  */
 async function writeDeviceTypes(ctx, endpoint, devices) {
-  return queryConfig.updateEndpointType(
+  await queryConfig.updateEndpointType(
     ctx.db,
     ctx.sessionId,
     endpoint.endpointTypeRef,
@@ -122,6 +125,12 @@ async function writeDeviceTypes(ctx, endpoint, devices) {
       }
     ]
   )
+  const clusterStates =
+    await queryZcl.selectEndpointTypeClustersByEndpointTypeId(
+      ctx.db,
+      endpoint.endpointTypeRef
+    )
+  return studioComponents.installStudioComponentsForClusters(ctx, clusterStates)
 }
 
 /**
@@ -165,19 +174,16 @@ async function deviceTypeAdd(ctx, params) {
     added.push(`${dt.name} (${asHex(dt.code)})`)
   }
 
-  await writeDeviceTypes(ctx, endpoint, devices)
+  const studioMessages = await writeDeviceTypes(ctx, endpoint, devices)
   return result(true, [
-    `Added device type(s) ${added.join(', ')} to endpoint ${endpoint.endpointIdentifier}`
+    `Added device type(s) ${added.join(', ')} to endpoint ${endpoint.endpointIdentifier}`,
+    ...studioMessages
   ])
 }
 
 /**
  * Removes a device type from an endpoint. Cluster selections that came from
  * that device type are left alone.
- *
- * @param {*} ctx
- * @param {*} params
- * @returns {Promise<*>} operation result
  */
 async function deviceTypeRemove(ctx, params) {
   let endpoint = await resolver.resolveEndpoint(ctx, params.endpoint)
@@ -211,9 +217,10 @@ async function deviceTypeRemove(ctx, params) {
     ])
   }
 
-  await writeDeviceTypes(ctx, endpoint, devices)
+  const studioMessages = await writeDeviceTypes(ctx, endpoint, devices)
   return result(true, [
-    `Removed device type(s) ${removed.join(', ')} from endpoint ${endpoint.endpointIdentifier}`
+    `Removed device type(s) ${removed.join(', ')} from endpoint ${endpoint.endpointIdentifier}`,
+    ...studioMessages
   ])
 }
 
@@ -259,11 +266,12 @@ async function deviceTypeSet(ctx, params) {
     })
   }
 
-  await writeDeviceTypes(ctx, endpoint, devices)
+  const studioMessages = await writeDeviceTypes(ctx, endpoint, devices)
   return result(true, [
     `Endpoint ${endpoint.endpointIdentifier} device types set to ${devices.length} entr${
       devices.length === 1 ? 'y' : 'ies'
-    }`
+    }`,
+    ...studioMessages
   ])
 }
 
